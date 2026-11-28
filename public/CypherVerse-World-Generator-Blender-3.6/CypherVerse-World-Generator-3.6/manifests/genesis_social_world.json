@@ -1,0 +1,52 @@
+{
+  "project": "CypherVerse Genesis + Social District prototype",
+  "coordinate_contract": {
+    "parcel_size": 16,
+    "grid_size": 300,
+    "world_size": 4800,
+    "city_center": 2400,
+    "database_coordinates_are_world_units": true,
+    "landmark_coordinates_are_parcel_offsets_from_genesis": true,
+    "landmark_y_to_three_z_sign": -1
+  },
+  "areas": [
+    {
+      "id": "genesis",
+      "name": "Genesis",
+      "center_database": [
+        2400,
+        2400
+      ],
+      "size": [
+        480,
+        480
+      ]
+    },
+    {
+      "id": "social-district",
+      "name": "Social District",
+      "center_database": [
+        3900,
+        2400
+      ],
+      "size": [
+        480,
+        384
+      ]
+    }
+  ],
+  "connection": {
+    "id": "unity-boulevard",
+    "name": "Unity Boulevard",
+    "width": 32,
+    "from_database": [
+      2640,
+      2400
+    ],
+    "to_database": [
+      3660,
+      2400
+    ]
+  },
+  "caveat": "Visual blockout assumptions. Verify district extents and road endpoints against current checked-out repository before production."
+}

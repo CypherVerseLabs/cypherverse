@@ -1,44 +1,38 @@
+
 /**
  * =========================================================
- * PARCEL COORDINATES
+ * CYPHERVERSE PARCEL COORDINATES
  * =========================================================
+ *
+ * WORLD
+ *
+ * 300 × 300 parcels
+ * 16 × 16 Three.js world units per parcel
+ * 4,800 × 4,800 total world dimensions
  *
  * DATABASE COORDINATES
  *
- * Existing parcel coordinates remain authoritative:
+ * Valid parcel origins:
+ * 0, 16, 32, 48, ... 4784
  *
- *     0, 16, 32, 48, ... 4784
- *
- * A full expanded world is:
- *
- *     300 × 300 parcel positions
- *     4800 × 4800 world metres
+ * Genesis:
+ * Database (2400, 2400)
  *
  * THREE.JS COORDINATES
  *
- * Three.js uses a centered coordinate system.
+ * Genesis:
+ * Three.js (0, 0, 0)
  *
- * Database:
+ * X maps to Three.js X.
+ * Database Y maps to Three.js Z.
  *
- *     0 -------------------------- 4800
- *                    2400
+ * North is negative Three.js Z.
+ * South is positive Three.js Z.
  *
- * Three.js:
- *
- *     -2400 ---------------------- +2400
- *                       0
- *
- * Therefore:
- *
- *     THREE = DATABASE - 2400
- *
- * X maps to THREE X.
- * Database Y maps to THREE Z.
- *
- * IMPORTANT
- *
- * Do not change existing database parcel coordinates.
- * Do not multiply database coordinates by tileSize.
+ * IMPORTANT:
+ * Existing database parcel coordinates are authoritative.
+ * Do not multiply parcel database coordinates by 16.
+ * They are already expressed in world units.
  * =========================================================
  */
 
@@ -48,41 +42,27 @@ export const GRID_SIZE = 300;
 
 export const WORLD_MIN = 0;
 
-/**
- * Last valid parcel origin:
- *
- * 299 * 16 = 4784
- */
-export const WORLD_MAX =
-  (GRID_SIZE - 1) * PARCEL_SIZE;
-
-/**
- * Full world dimensions:
- *
- * 300 * 16 = 4800
- */
 export const WORLD_SIZE =
   GRID_SIZE * PARCEL_SIZE;
 
-/**
- * Database coordinate of the world center.
- */
+export const WORLD_MAX =
+  WORLD_SIZE - PARCEL_SIZE;
+
 export const CITY_CENTER =
   WORLD_SIZE / 2;
 
 /**
- * Convert an existing database parcel coordinate
- * into centered Three.js world coordinates.
+ * Convert a database parcel coordinate into Three.js.
  *
- * Example:
+ * Database (2400, 2400) -> Three.js (0, 0, 0)
  *
- *     database (2400, 2400)
- *     -> Three.js (0, 0)
+ * Database Y increases southward, so Three.js Z
+ * increases southward as well.
  */
 export function parcelToWorldPosition(
   x: number,
   y: number,
-  _tileSize: number,
+  _tileSize: number = PARCEL_SIZE,
   origin: [number, number, number] = [0, 0, 0],
 ): [number, number, number] {
   return [
@@ -93,18 +73,16 @@ export function parcelToWorldPosition(
 }
 
 /**
- * Convert a centered Three.js world position
- * back into the nearest database parcel coordinate.
+ * Convert a Three.js world position into the nearest
+ * database parcel origin.
  *
- * Example:
- *
- *     Three.js (0, 0)
- *     -> database (2400, 2400)
+ * The returned coordinates are aligned to the
+ * 16-unit parcel grid.
  */
 export function worldToParcelCoordinates(
   worldX: number,
   worldZ: number,
-  _tileSize: number,
+  _tileSize: number = PARCEL_SIZE,
   origin: [number, number, number] = [0, 0, 0],
 ): {
   x: number;
@@ -117,8 +95,7 @@ export function worldToParcelCoordinates(
           worldX -
           origin[0] +
           CITY_CENTER
-        ) /
-          PARCEL_SIZE,
+        ) / PARCEL_SIZE,
       ) * PARCEL_SIZE,
 
     y:
@@ -127,26 +104,39 @@ export function worldToParcelCoordinates(
           worldZ -
           origin[2] +
           CITY_CENTER
-        ) /
-          PARCEL_SIZE,
+        ) / PARCEL_SIZE,
       ) * PARCEL_SIZE,
   };
 }
 
 /**
- * Convert a city landmark offset into centered
- * Three.js world coordinates.
+ * Convert a landmark offset into Three.js world position.
  *
- * City landmarks are defined relative to Genesis:
+ * CityLandmarks.ts defines x/y as PARCEL OFFSETS
+ * relative to Genesis, not as world-unit distances.
  *
- *     Genesis = (0, 0)
+ * One parcel = 16 world units.
  *
- * Therefore Genesis remains:
+ * Landmark X:
+ *   Positive = east
+ *   Negative = west
  *
- *     Three.js (0, 0)
+ * Landmark Y:
+ *   Positive = north
+ *   Negative = south
  *
- * This function intentionally does NOT return
- * database coordinates.
+ * Three.js:
+ *   Positive X = east
+ *   Negative X = west
+ *   Negative Z = north
+ *   Positive Z = south
+ *
+ * Therefore:
+ *
+ *   world X = x * PARCEL_SIZE
+ *   world Z = -y * PARCEL_SIZE
+ *
+ * Genesis (0, 0) remains Three.js (0, 0, 0).
  */
 export function landmarkToWorldPosition(
   x: number,
@@ -154,28 +144,36 @@ export function landmarkToWorldPosition(
   origin: [number, number, number] = [0, 0, 0],
 ): [number, number, number] {
   return [
-    origin[0] + x,
+    origin[0] + x * PARCEL_SIZE,
     origin[1],
-    origin[2] + y,
+    origin[2] - y * PARCEL_SIZE,
   ];
 }
 
 /**
- * Convert a centered Three.js coordinate into
- * the corresponding database coordinate.
+ * Convert a Three.js world position into database
+ * coordinates.
  *
- * Useful when a visual landmark needs to be
- * matched against an existing Parcel record.
+ * The optional origin must match the origin used when
+ * converting the position into Three.js coordinates.
  */
 export function worldPositionToDatabaseCoordinates(
   worldX: number,
   worldZ: number,
+  origin: [number, number, number] = [0, 0, 0],
 ): {
   x: number;
   y: number;
 } {
   return {
-    x: worldX + CITY_CENTER,
-    y: worldZ + CITY_CENTER,
+    x:
+      worldX -
+      origin[0] +
+      CITY_CENTER,
+
+    y:
+      worldZ -
+      origin[2] +
+      CITY_CENTER,
   };
 }

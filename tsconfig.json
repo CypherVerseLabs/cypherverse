@@ -24,7 +24,8 @@
   },
   "exclude": [
     "node_modules",
-    "public"
+    "public",
+    "cyengine-cannon-cjs-check"
   ],
   "include": [
     "next-env.d.ts",

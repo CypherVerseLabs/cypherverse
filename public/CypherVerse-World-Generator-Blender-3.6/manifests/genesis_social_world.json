@@ -1,0 +1,148 @@
+{
+  "name": "CypherVerse Continent Island + Genesis and Social District Permanent World",
+  "generator": "Blender 3.6.x",
+  "status": "procedural_continent_world_blockout_not_production_assets",
+  "coordinate_contract": {
+    "parcel_size": 16,
+    "grid_size": 300,
+    "world_size": 4800,
+    "database_genesis_center": [
+      2400,
+      2400
+    ],
+    "threejs_genesis_center": [
+      0,
+      0,
+      0
+    ],
+    "database_social_district_center": [
+      3900,
+      2400
+    ],
+    "threejs_social_district_center": [
+      1500,
+      0,
+      0
+    ],
+    "blender_axes": {
+      "ground": [
+        "X",
+        "Y"
+      ],
+      "vertical": "Z"
+    },
+    "database_to_blender": "(db_x - 2400, 2400 - db_y, height)",
+    "blender_gltf_export": "export_yup=true; Blender Z-up is converted to glTF/Three.js Y-up"
+  },
+  "layers": [
+    {
+      "name": "ocean",
+      "collection": "02_WATER",
+      "export": "shared/world_ocean.glb"
+    },
+    {
+      "name": "underwater_shelf",
+      "collection": "10_UNDERWATER_SHELF",
+      "export": "shared/world_underwater_shelf.glb"
+    },
+    {
+      "name": "terrain",
+      "collection": "01_TERRAIN",
+      "export": "shared/world_terrain.glb"
+    },
+    {
+      "name": "hydrology",
+      "collection": "11_HYDROLOGY",
+      "export": "shared/world_hydrology.glb"
+    },
+    {
+      "name": "vegetation",
+      "collection": "03_VEGETATION",
+      "export": "shared/world_vegetation.glb"
+    },
+    {
+      "name": "genesis",
+      "collection": "04_GENESIS",
+      "export": "genesis/genesis_architecture.glb"
+    },
+    {
+      "name": "social_district",
+      "collection": "05_SOCIAL_DISTRICT",
+      "export": "social_district/social_architecture.glb"
+    },
+    {
+      "name": "unity_boulevard",
+      "collection": "06_UNITY_BOULEVARD",
+      "export": "infrastructure/unity_boulevard.glb"
+    },
+    {
+      "name": "colliders",
+      "collection": "92_PLAYER_COLLIDERS",
+      "export": "shared/world_player_colliders.glb"
+    }
+  ],
+  "design_intent": {
+    "reference": "CypherVerse World Map Atlas(1).png",
+    "terrain_style": "original CypherVerse stylized game terrain inspired by the reference geography; no Fortnite map or assets copied",
+    "genesis": [
+      "gold monumental architecture",
+      "circular plaza",
+      "CypherCoin-inspired centerpiece",
+      "gardens",
+      "water features"
+    ],
+    "social_district": [
+      "cyan and blue architecture",
+      "gathering plaza",
+      "public spaces",
+      "green spaces"
+    ],
+    "unity_boulevard": [
+      "32-meter road width",
+      "landscape median",
+      "illuminated edges",
+      "landscaped sides"
+    ]
+  },
+  "important": "The island geography is a procedural visual redesign. Verify all landmark footprints and district placements against source before production use. Parcel coordinates and the 4,800 x 4,800 world contract are unchanged.",
+  "terrain_layers": {
+    "status": "procedural_continent_island_blockout",
+    "ocean_size": [
+      9600,
+      9600
+    ],
+    "parcel_world_size": [
+      4800,
+      4800
+    ],
+    "island_form": "irregular continent-scale island with bays, peninsulas, cliffs, beaches and offshore islets",
+    "biomes": [
+      "coastal lowlands",
+      "forested hills",
+      "highland ridges",
+      "snow and rock mountain peaks",
+      "southern lowlands"
+    ],
+    "hydrology": [
+      "Northwest River",
+      "Northstar River",
+      "Eastern River",
+      "Southwest Stream",
+      "South Gardens Stream",
+      "lakes",
+      "ponds"
+    ],
+    "coordinate_system": {
+      "blender": "X/Y ground, Z up",
+      "three_js": "X/Z ground, Y up",
+      "parcel_size": 16,
+      "grid_size": 300,
+      "genesis_database_center": [
+        2400,
+        2400
+      ]
+    },
+    "collision_export": "exports/shared/world_player_colliders.glb",
+    "runtime_note": "Three.js must explicitly load/register COLLIDER_* meshes with existing player physics; GLB export alone does not enable collisions."
+  }
+}

@@ -7,44 +7,53 @@ import {
 
 import {
   StandardReality,
-  LostWorld,
-  Fog,
 } from "cyengine";
 
-import CloudySky from "ideas/CloudySky";
-import Ground from "ideas/Ground";
 
-import ParcelLayer from "../parcels/ParcelLayer";
-import ParcelDirectory from "../parcels/ParcelDirectory";
+import ParcelLayer from "../../parcels/ParcelLayer";
+import ParcelDirectory from "../../parcels/ParcelDirectory";
 
 import {
   useParcels,
-} from "../parcels/useParcels";
+} from "../../parcels/useParcels";
 
 import type {
   Parcel,
-} from "../parcels/types";
+} from "../../parcels/types";
 
 import {
   EditorProvider,
-} from "../editor/context/EditorContext";
+} from "../../editor/context/EditorContext";
 
-import Scene from "../editor/scene/Scene";
+import Scene from "../../editor/scene/Scene";
 
 import {
   fetchPublicProject,
-} from "../projects/useProjects";
+} from "../../projects/useProjects";
 
 import type {
   Project,
-} from "../projects/useProjects";
+} from "../../projects/useProjects";
 
 import {
   useMarketplace,
-} from "../marketplace";
-import type { CyphPaymentQuote } from "../marketplace/types";
-import LandmarkLayer from "./LandmarkLayer";
-import { useAuthContext } from "../ideas/context/AuthContext";
+} from "../../marketplace";
+import type { CyphPaymentQuote } from "../../marketplace/types";
+import { useAuthContext } from "../../ideas/context/AuthContext";
+import LandmarkLayer from "../LandmarkLayer";
+import CypherVerseMapLayer from "../CypherVerseMapLayer";
+import { CITY_CENTER } from "../../parcels/parcelCoordinates";
+import Link from "../../ideas/inputs/Link";
+import PermanentWorld from "./environment/PermanentWorld";
+import { Stars } from "./environment/celestial/Stars";
+import { Moon } from "./environment/celestial/Moon";
+import { NightSky } from "./environment/celestial/NightSky";
+import { Sun } from "./environment/celestial/Sun";
+import { WorldTimeProvider } from "./environment/clock/WorldTimeContext";
+import { CloudFormation } from "./environment/clouds/CloudFormation";
+import { RegionalWeather } from "./environment/weather/RegionalWeather";
+import { FountainOfLife } from "./environment/landmarks/FountainOfLife";
+import { WorldTimeOrb } from "./environment/landmarks/WorldTimeOrb";
 
 
 /**
@@ -66,28 +75,30 @@ interface WorldBounds {
  * WORLD CONFIGURATION
  * =========================================================
  *
- * These bounds define the initial parcel region loaded from
- * the backend.
+ * The initial 512 × 512 database-coordinate chunk is grid-aligned
+ * and contains Genesis (2400, 2400). ParcelLayer requests the
+ * neighboring chunks as the player moves through the 300 × 300 grid.
  *
- * IMPORTANT:
+ * The backend /api/parcels endpoint filters each chunk by:
+ *   minX, maxX, minY, maxY
  *
- * The backend /api/parcels endpoint now accepts:
- *
- *   minX
- *   maxX
- *   minY
- *   maxY
- *
- * so only parcels inside this region are requested.
- *
- * Change these values as the playable world expands.
+ * This keeps the full 90,000-parcel world from being downloaded
+ * in one request.
  */
 
+const CHUNK_SIZE = 512;
+
+const INITIAL_WORLD_MIN =
+  Math.floor(CITY_CENTER / CHUNK_SIZE) * CHUNK_SIZE;
+
+const INITIAL_WORLD_MAX =
+  INITIAL_WORLD_MIN + CHUNK_SIZE;
+
 const WORLD_BOUNDS: WorldBounds = {
-  minX: 0,
-  maxX: 2384,
-  minY: 0,
-  maxY: 2384,
+  minX: INITIAL_WORLD_MIN,
+  maxX: INITIAL_WORLD_MAX,
+  minY: INITIAL_WORLD_MIN,
+  maxY: INITIAL_WORLD_MAX,
 };
 
 /**
@@ -162,6 +173,7 @@ export default function Cypher() {
     loading,
     error,
     refresh,
+    loadChunk,
   } = useParcels({
     enabled: true,
 
@@ -176,6 +188,9 @@ export default function Cypher() {
 
     maxY:
       worldBounds.maxY,
+
+    chunkSize:
+      CHUNK_SIZE,
   });
 
 
@@ -244,12 +259,6 @@ const selectedParcel =
 const selectedParcelProject =
   selectedParcel?.project ?? null;
 
-const [cyphCheckout, setCyphCheckout] = useState<{
-  parcelId: string;
-  orderId: string;
-  quote: CyphPaymentQuote;
-} | null>(null);
-
 const [
   loadedParcelProject,
   setLoadedParcelProject,
@@ -312,6 +321,12 @@ useEffect(() => {
     clearAction,
   } = useMarketplace();
 
+  const [cyphCheckout, setCyphCheckout] = useState<{
+    parcelId: string;
+    orderId: string;
+    quote: CyphPaymentQuote;
+  } | null>(null);
+
 
   /**
    * =======================================================
@@ -327,7 +342,6 @@ useEffect(() => {
           parcel.id
         );
 
-        setCyphCheckout(null);
         clearAction();
       },
       [
@@ -444,35 +458,61 @@ useEffect(() => {
 
   /**
    * =======================================================
-   * CYPH CHECKOUT
+   * CYPH PARCEL CHECKOUT
    * =======================================================
    *
-   * First click obtains a quote without charging. The second
-   * click explicitly confirms and pays that order.
+   * First click creates the order and obtains a server quote.
+   * Second click submits the payment to the backend.
    */
-
   const handleBuyWithCyph = useCallback(
     async (parcel: Parcel) => {
-      if (actionParcelId) return;
+      if (actionParcelId) {
+        return;
+      }
 
       if (cyphCheckout?.parcelId === parcel.id) {
-        const result = await payWithCyph(parcel.id, cyphCheckout.orderId);
-        if (!result.success) return;
+        const result = await payWithCyph(
+          parcel.id,
+          cyphCheckout.orderId
+        );
+
+        if (!result.success) {
+          return;
+        }
+
         setCyphCheckout(null);
+
         await Promise.all([
           refresh(),
           refreshCyphAccount(),
         ]);
+
         setSelectedParcelId(parcel.id);
         return;
       }
 
       setCyphCheckout(null);
+
       const result = await prepareCyphCheckout(parcel);
-      if (!result.success || !result.order || !result.quote) return;
-      setCyphCheckout({ parcelId: parcel.id, orderId: result.order.id, quote: result.quote });
+
+      if (!result.success || !result.order || !result.quote) {
+        return;
+      }
+
+      setCyphCheckout({
+        parcelId: parcel.id,
+        orderId: result.order.id,
+        quote: result.quote,
+      });
     },
-    [actionParcelId, cyphCheckout, payWithCyph, prepareCyphCheckout, refresh, refreshCyphAccount]
+    [
+      actionParcelId,
+      cyphCheckout,
+      payWithCyph,
+      prepareCyphCheckout,
+      refresh,
+      refreshCyphAccount,
+    ]
   );
 
 
@@ -739,23 +779,23 @@ useEffect(() => {
 
   return (
     <StandardReality
+  environmentProps={{
+    dev: process.env.NODE_ENV === "development",
 
-      environmentProps={{
-        dev:
-          process.env.NODE_ENV ===
-          "development",
+    canvasProps: {
+      frameloop: "demand",
 
-        canvasProps: {
-          frameloop:
-            "demand",
-        },
-      }}
-
-      playerProps={{
-        flying: false,
-      }}
-
-    >
+      camera: {
+        position: [0, 2, 0],
+        near: 0.01,
+        far: 20000,
+      },
+    },
+  }}
+  playerProps={{
+    flying: true,
+  }}
+>
 
       {/* ===================================================
           PUBLISHED PROJECT ON SELECTED PARCEL
@@ -774,47 +814,45 @@ useEffect(() => {
           WORLD
           =================================================== */}
 
-      <LostWorld />
 
 
-      <CloudySky
 
-        position={[
-          0,
-          0,
-          0,
-        ]}
-
-        colors={[
-          0.7,
-          0.85,
-          1,
-
-          0.4,
-          0.65,
-          0.9,
-
-          0.2,
-          0.45,
-          0.7,
-
-          0.1,
-          0.2,
-          0.5,
-        ]}
-
-      />
-
-
-      <Fog
-        color="#6f766f"
-        near={100}
-        far={1000}
-      />
+      <WorldTimeProvider initialStep={1} secondsPerStep={60}>
+  <Sun />
+  <Moon />
+  <Stars />
+  <NightSky />
+  <CloudFormation position={[0, 180, 0]} scale={1} />
+  <RegionalWeather
+    region={{
+      id: "genesis",
+      center: [0, 0, 0],
+      radius: 350,
+    }}
+    weather={{
+      condition: "rain",
+      intensity: 0.6,
+      wind: [2, 0, 0],
+      cloudiness: 0.8,
+    }}
+  />
+</WorldTimeProvider>
 
 
       <ambientLight />
+      <FountainOfLife
+        position={[0, 0, 0]}
+        activationRadius={20}
+        domeRadius={34}
+/>
 
+      <WorldTimeOrb
+  position={[10, 0, 0]}
+  floatHeight={8}
+  size={3.2}
+  orbitRadius={5.2}
+/>
+      <PermanentWorld />
 
       {/* ===================================================
           PHYSICAL PARCEL WORLD
@@ -822,8 +860,8 @@ useEffect(() => {
 <group position-y={-0.0}>
 
           {/* WORLD NAME */}
-        
-        
+
+
       <ParcelLayer
   parcels={parcels}
   tileSize={16}
@@ -852,7 +890,11 @@ useEffect(() => {
 
   onBuyWithCyph={handleBuyWithCyph}
 
-  cyphQuote={cyphCheckout?.parcelId === selectedParcelId ? cyphCheckout.quote : null}
+  cyphQuote={
+    cyphCheckout?.parcelId === selectedParcelId
+      ? cyphCheckout.quote
+      : null
+  }
 
   onReserve={
     handleReserveParcel
@@ -873,58 +915,24 @@ useEffect(() => {
   actionError={
     actionError
   }
-/>
 
-<ParcelLayer
-  parcels={parcels}
-  tileSize={16}
-  origin={[0, 0, 0]}
-  interactive={true}
-
-  selectedParcelId={
-    selectedParcelId
-  }
-
-  onParcelSelect={({
-    parcel,
+  onRequestBounds={({
+    minX,
+    maxX,
+    minY,
+    maxY,
   }) => {
-    handleParcelSelect(
-      parcel
+    void loadChunk(
+      minX,
+      maxX,
+      minY,
+      maxY
     );
   }}
-
-  onParcelClose={() => {
-    setSelectedParcelId(null);
-  }}
-
-  onBuy={
-    handleBuyParcel
-  }
-
-  onBuyWithCyph={handleBuyWithCyph}
-
-  cyphQuote={cyphCheckout?.parcelId === selectedParcelId ? cyphCheckout.quote : null}
-
-  onReserve={
-    handleReserveParcel
-  }
-
-  onList={
-    handleListParcel
-  }
-
-  actionParcelId={
-    actionParcelId
-  }
-
-  actionType={
-    parcelActionType
-  }
-
-  actionError={
-    actionError
-  }
 />
+
+
+<CypherVerseMapLayer showLabels={true} />
 
 <LandmarkLayer
   parcels={parcels}
@@ -959,7 +967,16 @@ useEffect(() => {
 
         onBuyWithCyph={handleBuyWithCyph}
 
-        cyphQuote={cyphCheckout?.parcelId === selectedParcelId ? cyphCheckout.quote : null}
+        cyphQuote={
+          cyphCheckout?.parcelId === selectedParcelId
+            ? cyphCheckout.quote
+            : null
+        }
+
+        cyphBalance={cyphAccount?.balance ?? null}
+        cyphAccountLoading={cyphAccountLoading}
+        cyphAccountError={cyphAccountError}
+        isAuthenticated={isAuthenticated}
 
         onReserve={
           handleReserveParcel
@@ -981,11 +998,6 @@ useEffect(() => {
           actionError
         }
 
-        cyphBalance={cyphAccount?.balance ?? null}
-        cyphAccountLoading={cyphAccountLoading}
-        cyphAccountError={cyphAccountError}
-        isAuthenticated={isAuthenticated}
-
       />
 
 
@@ -993,19 +1005,30 @@ useEffect(() => {
           WORLD TERRAIN
           =================================================== */}
 
-      <Ground />
+
 
 
       {/* ===================================================
           LOADING
           ===================================================
-          
+
           Loading state is intentionally silent here.
           ParcelLayer/Directory can continue rendering the
           previous state while a refresh is in progress.
           =================================================== */}
 
       {loading && null}
+
+      <EditorProvider editorActive={false}>
+
+        <Link
+          href="/account"
+          position-x={-1.5}
+          position-z={0.75}
+        >
+          CYPH Activity
+        </Link>
+      </EditorProvider>
 
     </StandardReality>
   );
