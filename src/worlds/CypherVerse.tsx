@@ -12,9 +12,11 @@ import {
 } from "cyengine";
 
 import CloudySky from "ideas/CloudySky";
+
 import Ground from "ideas/Ground";
 
 import ParcelLayer from "../parcels/ParcelLayer";
+
 import ParcelDirectory from "../parcels/ParcelDirectory";
 
 import {
@@ -30,6 +32,7 @@ import {
 } from "../editor/context/EditorContext";
 
 import Scene from "../editor/scene/Scene";
+import Link from "../ideas/inputs/Link";
 
 import {
   fetchPublicProject,
@@ -49,19 +52,11 @@ import CypherVerseMapLayer from "./CypherVerseMapLayer";
 import { CITY_CENTER } from "../parcels/parcelCoordinates";
 import Link from "../ideas/inputs/Link";
 
+import CypherVerseMapLayer from "./CypherVerseMapLayer";
 
-/**
- * =========================================================
- * TYPES
- * =========================================================
- */
-
-interface WorldBounds {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
-}
+import {
+  CITY_CENTER,
+} from "../parcels/parcelCoordinates";
 
 
 /**
@@ -99,32 +94,6 @@ const WORLD_BOUNDS: WorldBounds = {
  * =========================================================
  * CYPHERVERSE
  * =========================================================
- *
- * Parent owner of the parcel world.
- *
- * Responsibilities:
- *
- *   - Load parcels for the current world bounds
- *   - Track selected parcel
- *   - Run marketplace actions
- *   - Update visible parcel state immediately
- *   - Keep ParcelLayer and ParcelDirectory synchronized
- *
- * Architecture:
- *
- *   useParcels(bounds)
- *        ↓
- *   CypherVerse
- *        ↓
- *   ParcelLayer / ParcelDirectory
- *
- *   useMarketplace()
- *        ↓
- *   marketplace service
- *        ↓
- *   authenticated API
- *
- * =========================================================
  */
 
 export default function CypherVerse() {
@@ -138,28 +107,13 @@ export default function CypherVerse() {
 
   /**
    * =======================================================
-   * WORLD BOUNDS
-   * =======================================================
-   *
-   * Memoized so the object identity remains stable.
-   *
-   * This prevents useParcels() from unnecessarily reloading
-   * because of a newly-created options object on every render.
-   */
-
-  const worldBounds =
-    useMemo<WorldBounds>(
-      () => WORLD_BOUNDS,
-      []
-    );
-
-
-  /**
-   * =======================================================
    * PARCEL DATA
    * =======================================================
    *
-   * Only parcels inside the configured bounds are requested.
+   * These are DATABASE coordinates.
+   *
+   * We start around the database world center rather than
+   * around database coordinate 0.
    */
 
   const {
@@ -172,13 +126,13 @@ export default function CypherVerse() {
     enabled: true,
 
     minX:
-      worldBounds.minX,
+      INITIAL_WORLD_MIN,
 
     maxX:
-      worldBounds.maxX,
+      INITIAL_WORLD_MAX,
 
     minY:
-      worldBounds.minY,
+      INITIAL_WORLD_MIN,
 
     maxY:
       worldBounds.maxY,
@@ -192,11 +146,6 @@ export default function CypherVerse() {
    * =======================================================
    * DISPLAYED PARCELS
    * =======================================================
-   *
-   * Local displayed state allows successful marketplace
-   * operations to update the world immediately.
-   *
-   * The backend remains authoritative.
    */
 
   const [
@@ -204,95 +153,98 @@ export default function CypherVerse() {
     setParcels,
   ] = useState<Parcel[]>([]);
 
-
-  /**
-   * =======================================================
-   * SYNC SERVER PARCELS
-   * =======================================================
-   *
-   * Whenever useParcels() receives a new bounded result,
-   * replace the displayed parcel collection.
-   */
-
   useEffect(() => {
     setParcels(
-      fetchedParcels
+      fetchedParcels,
     );
   }, [
     fetchedParcels,
   ]);
 
 
-/**
- * =======================================================
- * SELECTED PARCEL
- * =======================================================
- */
+  /**
+   * =======================================================
+   * SELECTED PARCEL
+   * =======================================================
+   */
 
-const [
-  selectedParcelId,
-  setSelectedParcelId,
-] = useState<string | null>(
-  null
-);
-
-const selectedParcel =
-  useMemo(
-    () =>
-      parcels.find(
-        parcel =>
-          parcel.id ===
-          selectedParcelId
-      ) ?? null,
-    [
-      parcels,
-      selectedParcelId,
-    ]
+  const [
+    selectedParcelId,
+    setSelectedParcelId,
+  ] = useState<string | null>(
+    null,
   );
 
-const selectedParcelProject =
-  selectedParcel?.project ?? null;
+  const selectedParcel =
+    useMemo(
+      () =>
+        parcels.find(
+          (parcel) =>
+            parcel.id ===
+            selectedParcelId,
+        ) ?? null,
+      [
+        parcels,
+        selectedParcelId,
+      ],
+    );
 
-const [
-  loadedParcelProject,
-  setLoadedParcelProject,
-] = useState<Project | null>(null);
+  const selectedParcelProject =
+    selectedParcel?.project ??
+    null;
 
-useEffect(() => {
-  let cancelled = false;
 
-  setLoadedParcelProject(null);
+  /**
+   * =======================================================
+   * LOADED PARCEL PROJECT
+   * =======================================================
+   */
 
-  const slug =
-    selectedParcelProject?.slug ?? null;
+  const [
+    loadedParcelProject,
+    setLoadedParcelProject,
+  ] = useState<Project | null>(
+    null,
+  );
 
-  if (!slug) {
+  useEffect(() => {
+    let cancelled = false;
+
+    setLoadedParcelProject(null);
+
+    const slug =
+      selectedParcelProject?.slug ??
+      null;
+
+    if (!slug) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    void fetchPublicProject(slug)
+      .then((project) => {
+        if (!cancelled) {
+          setLoadedParcelProject(
+            project,
+          );
+        }
+      })
+      .catch((projectError) => {
+        if (!cancelled) {
+          console.error(
+            "Failed to load parcel project scene:",
+            projectError,
+          );
+        }
+      });
+
     return () => {
       cancelled = true;
     };
-  }
-
-  void fetchPublicProject(slug)
-    .then((project) => {
-      if (!cancelled) {
-        setLoadedParcelProject(project);
-      }
-    })
-    .catch((error) => {
-      if (!cancelled) {
-        console.error(
-          "Failed to load parcel project scene:",
-          error
-        );
-      }
-    });
-
-  return () => {
-    cancelled = true;
-  };
-}, [selectedParcelProject?.slug]);
-
-
+  }, [
+    selectedParcelProject?.slug,
+  ]);
 
 
   /**
@@ -305,13 +257,11 @@ useEffect(() => {
     actionParcelId,
     actionType,
     actionError,
-
     buyParcel,
     prepareCyphCheckout,
     payWithCyph,
     reserveParcel,
     listParcel,
-
     clearAction,
   } = useMarketplace();
 
@@ -331,123 +281,58 @@ useEffect(() => {
   const handleParcelSelect =
     useCallback(
       (parcel: Parcel) => {
-
         setSelectedParcelId(
-          parcel.id
+          parcel.id,
         );
 
         clearAction();
       },
       [
         clearAction,
-      ]
+      ],
     );
 
 
   /**
    * =======================================================
-   * UPDATE DISPLAYED PARCEL
-   * =======================================================
-   *
-   * Updates the local parcel immediately after a successful
-   * marketplace operation.
-   *
-   * The next refresh() then replaces it with authoritative
-   * backend state.
-   */
-
-  const updateDisplayedParcel =
-    useCallback(
-      (
-        updatedParcel: Parcel
-      ) => {
-
-        setParcels(
-          currentParcels =>
-            currentParcels.map(
-              parcel =>
-                parcel.id ===
-                updatedParcel.id
-                  ? updatedParcel
-                  : parcel
-            )
-        );
-      },
-      []
-    );
-
-
-    /**
-   * =======================================================
    * BUY PARCEL
    * =======================================================
-   *
-   * buyParcel() performs the complete TEST purchase flow:
-   *
-   *   order
-   *      ↓
-   *   payment
-   *      ↓
-   *   test confirmation
-   *      ↓
-   *   backend purchase completion
-   *
-   * Ownership remains backend-authoritative.
    */
 
   const handleBuyParcel =
     useCallback(
       async (
-        parcel: Parcel
+        parcel: Parcel,
       ) => {
 
-        if (actionParcelId) {
+        if (
+          actionParcelId ||
+          !parcel?.id
+        ) {
           return;
         }
 
-
         const result =
           await buyParcel(
-            parcel
+            parcel,
           );
-
 
         if (!result.success) {
           return;
         }
 
-
-        /**
-         * The backend has completed the purchase.
-         *
-         * Do not manually mutate ownership here.
-         *
-         * Reload the bounded parcel collection so the
-         * displayed world reflects authoritative backend
-         * state.
-         */
-
         await refresh();
 
-
-        /**
-         * Keep the purchased parcel selected if it still
-         * exists in the refreshed world.
-         */
-
         setSelectedParcelId(
-          parcel.id
+          parcel.id,
         );
-
       },
       [
         actionParcelId,
         buyParcel,
         refresh,
-      ]
+      ],
     );
-
-
 
 
   /**
@@ -519,57 +404,47 @@ useEffect(() => {
   const handleReserveParcel =
     useCallback(
       async (
-        parcel: Parcel
+        parcel: Parcel,
       ) => {
 
         if (actionParcelId) {
           return;
         }
 
-
         const result =
           await reserveParcel(
-            parcel
+            parcel,
           );
-
 
         if (!result.success) {
           return;
         }
 
+        if (result.parcel) {
 
-        if (!result.parcel) {
-          return;
+          setParcels(
+            (currentParcels) =>
+              currentParcels.map(
+                (currentParcel) =>
+                  currentParcel.id ===
+                  result.parcel!.id
+                    ? result.parcel!
+                    : currentParcel,
+              ),
+          );
+
+          setSelectedParcelId(
+            result.parcel.id,
+          );
         }
 
-
-        /**
-         * Immediately update the visible parcel.
-         */
-
-        updateDisplayedParcel(
-          result.parcel
-        );
-
-
-        setSelectedParcelId(
-          result.parcel.id
-        );
-
-
-        /**
-         * Reload authoritative bounded state.
-         */
-
         await refresh();
-
       },
       [
         actionParcelId,
         reserveParcel,
         refresh,
-        updateDisplayedParcel,
-      ]
+      ],
     );
 
 
@@ -578,108 +453,69 @@ useEffect(() => {
    * LIST PARCEL
    * =======================================================
    *
-   * useMarketplace().listParcel() expects the price as a
-   * decimal string.
+   * The optional requestedPrice is supplied by the
+   * directory/panel listing UI.
    *
-   * Parcel.price may arrive as:
-   *
-   *   string
-   *   number
-   *   null
-   *   undefined
-   *
-   * Normalize it before passing it to the marketplace hook.
+   * If it is not supplied, preserve the existing behavior
+   * and use the parcel's current price.
    */
 
   const handleListParcel =
     useCallback(
       async (
-        parcel: Parcel
+        parcel: Parcel,
+        requestedPrice?: string,
       ) => {
 
         if (actionParcelId) {
           return;
         }
 
-
-        const rawPrice =
-          parcel.price;
-
-
-        if (
-          rawPrice === null ||
-          rawPrice === undefined
-        ) {
-          return;
-        }
-
-
         const price =
-          String(
-            rawPrice
-          ).trim();
-
-
-        /**
-         * Backend remains authoritative, but validate
-         * locally so obviously invalid requests never leave
-         * the browser.
-         */
-
-        if (
-          !/^\d+(\.\d{1,2})?$/.test(
-            price
-          ) ||
-          Number(price) <= 0
-        ) {
-          return;
-        }
-
+          requestedPrice !== undefined
+            ? requestedPrice.trim()
+            : parcel.price !== null &&
+                parcel.price !== undefined
+              ? String(
+                  parcel.price,
+                ).trim()
+              : "";
 
         const result =
           await listParcel(
             parcel,
-            price
+            price,
           );
-
 
         if (!result.success) {
           return;
         }
 
+        if (result.parcel) {
 
-        if (!result.parcel) {
-          return;
+          setParcels(
+            (currentParcels) =>
+              currentParcels.map(
+                (currentParcel) =>
+                  currentParcel.id ===
+                  result.parcel!.id
+                    ? result.parcel!
+                    : currentParcel,
+              ),
+          );
+
+          setSelectedParcelId(
+            result.parcel.id,
+          );
         }
 
-
-        /**
-         * Immediately update visible state.
-         */
-
-        updateDisplayedParcel(
-          result.parcel
-        );
-
-
-        setSelectedParcelId(
-          result.parcel.id
-        );
-
-
-        /**
-         * Reload authoritative bounded state.
-         */
-
         await refresh();
-
       },
       [
         actionParcelId,
         listParcel,
         refresh,
-        updateDisplayedParcel,
-      ]
+      ],
     );
 
 
@@ -687,9 +523,6 @@ useEffect(() => {
    * =======================================================
    * PARCEL ACTION TYPE
    * =======================================================
-   *
-   * Only the actions supported by ParcelLayer and
-   * ParcelDirectory are passed through.
    */
 
   const parcelActionType =
@@ -702,7 +535,7 @@ useEffect(() => {
 
   /**
    * =======================================================
-   * PARCEL API ERROR
+   * ERROR
    * =======================================================
    */
 
@@ -712,10 +545,9 @@ useEffect(() => {
       return;
     }
 
-
     console.error(
       "CypherVerse parcel loading error:",
-      error
+      error,
     );
 
   }, [
@@ -727,12 +559,6 @@ useEffect(() => {
    * =======================================================
    * CLEAR INVALID SELECTION
    * =======================================================
-   *
-   * If a bounded reload no longer contains the selected
-   * parcel, clear the selection.
-   *
-   * This matters later when the world uses dynamically
-   * changing bounds.
    */
 
   useEffect(() => {
@@ -741,18 +567,17 @@ useEffect(() => {
       return;
     }
 
-
     const stillLoaded =
       parcels.some(
-        parcel =>
+        (parcel) =>
           parcel.id ===
-          selectedParcelId
+          selectedParcelId,
       );
 
-
     if (!stillLoaded) {
+
       setSelectedParcelId(
-        null
+        null,
       );
 
       clearAction();
@@ -786,39 +611,40 @@ useEffect(() => {
       }}
 
       playerProps={{
-        flying: false,
+        flying: true,
       }}
-
     >
 
-      {/* ===================================================
-          PUBLISHED PROJECT ON SELECTED PARCEL
-          =================================================== */}
+      {/* =================================================
+          PUBLISHED PROJECT
+          ================================================= */}
 
       {loadedParcelProject?.scene && (
+
         <EditorProvider
-          initialScene={loadedParcelProject.scene}
+          initialScene={
+            loadedParcelProject.scene
+          }
           editorActive={false}
         >
           <Scene />
         </EditorProvider>
+
       )}
 
-      {/* ===================================================
-          WORLD
-          =================================================== */}
+
+      {/* =================================================
+          WORLD ENVIRONMENT
+          ================================================= */}
 
       <LostWorld />
 
-
       <CloudySky
-
         position={[
           0,
           0,
           0,
         ]}
-
         colors={[
           0.7,
           0.85,
@@ -836,9 +662,7 @@ useEffect(() => {
           0.2,
           0.5,
         ]}
-
       />
-
 
       <Fog
         color="#6f766f"
@@ -846,14 +670,12 @@ useEffect(() => {
         far={1000}
       />
 
-
       <ambientLight />
 
 
-      {/* ===================================================
+      {/* =================================================
           PHYSICAL PARCEL WORLD
-          =================================================== */}
-<group position-y={-0.0}>
+          =================================================
 
           {/* WORLD NAME */}
 
@@ -864,25 +686,18 @@ useEffect(() => {
   origin={[0, 0, 0]}
   interactive={true}
 
-  selectedParcelId={
-    selectedParcelId
-  }
+              origin = [-2400, 0, -2400]
+          */}
 
-  onParcelSelect={({
-    parcel,
-  }) => {
-    handleParcelSelect(
-      parcel
-    );
-  }}
+      <group
+        position-y={0}
+      >
 
-  onParcelClose={() => {
-    setSelectedParcelId(null);
-  }}
+        <ParcelLayer
 
-  onBuy={
-    handleBuyParcel
-  }
+          parcels={
+            parcels
+          }
 
   onBuyWithCyph={handleBuyWithCyph}
 
@@ -896,17 +711,19 @@ useEffect(() => {
     handleReserveParcel
   }
 
-  onList={
-    handleListParcel
-  }
+          origin={[
+            0,
+            0,
+            0,
+          ]}
 
-  actionParcelId={
-    actionParcelId
-  }
+          interactive={
+            true
+          }
 
-  actionType={
-    parcelActionType
-  }
+          selectedParcelId={
+            selectedParcelId
+          }
 
   actionError={
     actionError
@@ -939,9 +756,18 @@ useEffect(() => {
 </group>
 
 
-      {/* ===================================================
-          3D LAND DIRECTORY
-          =================================================== */}
+        <CypherVerseMapLayer
+          showLabels={
+            true
+          }
+        />
+
+      </group>
+
+
+      {/* =================================================
+          LAND DIRECTORY
+          ================================================= */}
 
       <ParcelDirectory
 
@@ -997,11 +823,11 @@ useEffect(() => {
       />
 
 
-      {/* ===================================================
+      {/* =================================================
           WORLD TERRAIN
-          =================================================== */}
+          ================================================= */}
 
-      <Ground />
+      
 
 
       {/* ===================================================

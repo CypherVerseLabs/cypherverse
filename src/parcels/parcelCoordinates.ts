@@ -79,7 +79,7 @@ export function parcelToWorldPosition(
  * The returned coordinates are aligned to the
  * 16-unit parcel grid.
  */
-export function worldToParcelCoordinates(
+export function worldPositionToDatabaseCoordinates(
   worldX: number,
   worldZ: number,
   _tileSize: number = PARCEL_SIZE,

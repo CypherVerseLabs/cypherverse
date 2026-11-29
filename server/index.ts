@@ -312,6 +312,24 @@ console.log(
 );
 
 // =========================================================
+// ROAD / WORLD MAP ROUTES
+// =========================================================
+
+console.log(
+  "MOUNTING ROAD ROUTER"
+);
+
+app.use(
+  "/api/roads",
+  roadRouter
+);
+
+console.log(
+  "ROAD ROUTER MOUNTED"
+);
+
+
+// =========================================================
 // MARKETPLACE ROUTES
 // =========================================================
 
@@ -813,6 +831,11 @@ const server =
       console.log(
         "  GET    /api/marketplace/listings"
       );
+
+      console.log(
+        "  GET    /api/roads"
+      );
+
 
       console.log(
         "  POST   /api/marketplace/parcels/:id/buy"
