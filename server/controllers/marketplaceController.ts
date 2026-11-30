@@ -54,16 +54,10 @@ function getAuthenticatedUserId(
  * Get a required route parameter safely.
  */
 function getRequiredRouteParam(
-  value: string | undefined
+  value: string | string[] | undefined
 ): string | null {
-  if (
-    typeof value !== "string"
-  ) {
-    return null;
-  }
-
   const normalized =
-    value.trim();
+    singleRouteParam(value).trim();
 
   return normalized.length > 0
     ? normalized

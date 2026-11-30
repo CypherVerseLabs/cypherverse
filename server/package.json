@@ -39,7 +39,7 @@
     "server": "nodemon --watch . --ext ts --exec tsx ./index.ts",
     "frontend": "next dev -p 3000",
     "dev": "npm run server",
-    "build": "tsc --noEmit",
+    "build": "tsc --project ./tsconfig.build.json --noEmit",
     "build:dist": "tsc --project ./tsconfig.build.json",
     "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
     "prisma:validate": "prisma validate --schema ./prisma/schema.prisma",

@@ -14,10 +14,13 @@
     "./lib/**/*.ts",
     "./types/**/*.ts"
   ],
-  "exclude": [
+    "exclude": [
     "dist",
     "node_modules",
     "prisma",
-    "generated"
+    "generated",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.spec.ts"
   ]
 }
