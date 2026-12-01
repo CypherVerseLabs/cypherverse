@@ -1,19 +1,37 @@
+
 import { Suspense } from "react";
-import { Model } from "cyengine";
+import { Model, Collidable, useModel } from "cyengine";
+
+const PLAYER_COLLIDERS_SRC =
+  "/CypherVerse-World-Generator-Blender-3.6/exports/shared/world_player_colliders.glb";
+
+/**
+ * Loads the permanent world's exported player collision geometry.
+ *
+ * Keep the original GLB transforms. The collider scene must match
+ * the visual world's exported world-space coordinates.
+ */
+function WorldPlayerColliders() {
+  const { scene } = useModel(PLAYER_COLLIDERS_SRC);
+
+  return (
+    <Collidable
+      triLimit={60000}
+      enabled={true}
+      hideCollisionMeshes={true}
+    >
+      <primitive object={scene} />
+    </Collidable>
+  );
+}
 
 /**
  * CypherVerse's permanent environment.
  *
- * These GLBs are served from /public and are loaded independently of
- * parcel ownership and published Project scenes. Keep the exported
- * transforms: do not center or normalize these world-space assets.
+ * Visual GLBs are independent of parcel ownership and published Projects.
+ * Collision geometry is loaded separately through CyEngine physics.
  *
- * world_ocean.glb is intentionally not loaded yet because the supplied
- * export inventory reports that file as 0 bytes.
- *
- * world_player_colliders.glb is intentionally not rendered here. It is a
- * physics asset and must be connected through CyEngine's verified collider
- * API rather than displayed as ordinary scene geometry.
+ * Do not center or normalize these world-space assets.
  */
 export default function PermanentWorld() {
   return (
@@ -72,6 +90,11 @@ export default function PermanentWorld() {
           center={false}
           normalize={false}
         />
+      </Suspense>
+
+      {/* PERMANENT WORLD PLAYER COLLISION */}
+      <Suspense fallback={null}>
+        <WorldPlayerColliders />
       </Suspense>
     </group>
   );

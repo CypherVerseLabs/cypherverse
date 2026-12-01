@@ -316,36 +316,52 @@ export default function useMarketplace() {
    */
 
   const prepareCyphCheckout = useCallback(
-    async (parcel: Parcel): Promise<MarketplaceResult> => {
-      if (!parcel?.id) {
-        return { success: false, action: "buy", error: "Parcel ID is required." };
+  async (parcel: Parcel): Promise<MarketplaceResult> => {
+    if (!parcel?.id) {
+      return {
+        success: false,
+        action: "buy",
+        error: "Parcel ID is required.",
+      };
+    }
+
+    return runAction(parcel.id, "buy", async () => {
+      const orderResult = await marketplace.createOrder(parcel);
+
+      if (!orderResult.success || !orderResult.order) {
+        return orderResult.success
+          ? {
+              success: false,
+              action: "buy",
+              error: "Marketplace order was not returned.",
+            }
+          : orderResult;
       }
-      return runAction(parcel.id, "buy", async () => {
-        const orderResult = await marketplace.buyParcel(
-          parcel,
-          { idempotencyKey: createIdempotencyKey(parcel.id) }
-        );
-        if (!orderResult.success || !orderResult.order) {
-          return orderResult.success
-            ? { success: false, action: "buy", error: "Marketplace order was not returned." }
-            : orderResult;
-        }
-        const quoteResult = await marketplace.getCyphQuote(orderResult.order.id);
-        if (!quoteResult.success || !quoteResult.quote) {
-          return quoteResult.success
-            ? { success: false, action: "buy", error: "CYPH quote was not returned." }
-            : quoteResult;
-        }
-        return {
-          success: true,
-          action: "buy",
-          order: orderResult.order,
-          quote: quoteResult.quote,
-        };
-      });
-    },
-    [createIdempotencyKey, marketplace, runAction]
-  );
+
+      const quoteResult = await marketplace.getCyphQuote(
+        orderResult.order.id,
+      );
+
+      if (!quoteResult.success || !quoteResult.quote) {
+        return quoteResult.success
+          ? {
+              success: false,
+              action: "buy",
+              error: "CYPH quote was not returned.",
+            }
+          : quoteResult;
+      }
+
+      return {
+        success: true,
+        action: "buy",
+        order: orderResult.order,
+        quote: quoteResult.quote,
+      };
+    });
+  },
+  [marketplace, runAction],
+);
 
 
   /**
@@ -907,53 +923,38 @@ export default function useMarketplace() {
   );
 
 
+  
   /**
    * =======================================================
    * PUBLIC API
    * =======================================================
-   *
-   * NOTE:
-   *
-   * buyParcel() has intentionally been removed.
-   *
-   * Purchase completion now goes through the explicit
-   * order/payment flow:
-   *
-   *   marketplace order
-   *       ↓
-   *   createPayment()
-   *       ↓
-   *   confirmTestPayment()
-   *
-   * =======================================================
    */
 
-      return {
-  actionParcelId,
-  actionType,
-  actionError,
+  return {
+    actionParcelId,
+    actionType,
+    actionError,
 
-  buyParcel,
+    // Parcel purchase
+    buyParcel,
 
-  createOrder,
-  createPayment,
-  confirmTestPayment,
-  failTestPayment,
-  cancelTestPayment,
-
-  reserveParcel,
-  listParcel,
-  releaseParcel,
-
-  clearAction,
-};
-
+    // Order and CYPH checkout
+    createOrder,
     prepareCyphCheckout,
-
     payWithCyph,
 
+    // Payment operations
     createPayment,
+    confirmTestPayment,
+    failTestPayment,
+    cancelTestPayment,
 
+    // Parcel operations
+    reserveParcel,
+    listParcel,
+    releaseParcel,
 
-
+    clearAction,
+  };
 }
+

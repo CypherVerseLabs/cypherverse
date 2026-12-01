@@ -794,6 +794,8 @@ useEffect(() => {
   }}
   playerProps={{
     flying: true,
+    pos: [30, 5.5, 0],
+    speed: 6.0,
   }}
 >
 
@@ -836,6 +838,13 @@ useEffect(() => {
       cloudiness: 0.8,
     }}
   />
+
+  <WorldTimeOrb
+  position={[40, 0, 0]}
+  floatHeight={8}
+  size={3.2}
+  orbitRadius={5.2}
+/>
 </WorldTimeProvider>
 
 
@@ -846,12 +855,7 @@ useEffect(() => {
         domeRadius={34}
 />
 
-      <WorldTimeOrb
-  position={[10, 0, 0]}
-  floatHeight={8}
-  size={3.2}
-  orbitRadius={5.2}
-/>
+      
       <PermanentWorld />
 
       {/* ===================================================

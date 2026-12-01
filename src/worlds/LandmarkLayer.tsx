@@ -7,6 +7,7 @@ import type { Parcel } from "../parcels/types";
 
 import {
   landmarkToWorldPosition,
+  PARCEL_SIZE,
   worldPositionToDatabaseCoordinates,
 } from "../parcels/parcelCoordinates";
 
@@ -36,11 +37,12 @@ export default function LandmarkLayer({
       );
 
       const database =
-        worldPositionToDatabaseCoordinates(
-          worldX,
-          worldZ,
-          origin,
-        );
+  worldPositionToDatabaseCoordinates(
+    worldX,
+    worldZ,
+    PARCEL_SIZE,
+    origin,
+  );
 
       const parcel =
         parcels.find(

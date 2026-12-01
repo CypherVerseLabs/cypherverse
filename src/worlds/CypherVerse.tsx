@@ -1,3 +1,4 @@
+
 import {
   useCallback,
   useEffect,
@@ -13,10 +14,7 @@ import {
 
 import CloudySky from "ideas/CloudySky";
 
-import Ground from "ideas/Ground";
-
 import ParcelLayer from "../parcels/ParcelLayer";
-
 import ParcelDirectory from "../parcels/ParcelDirectory";
 
 import {
@@ -45,13 +43,16 @@ import type {
 import {
   useMarketplace,
 } from "../marketplace";
-import type { CyphPaymentQuote } from "../marketplace/types";
-import { useAuthContext } from "../ideas/context/AuthContext";
-import LandmarkLayer from "./LandmarkLayer";
-import CypherVerseMapLayer from "./CypherVerseMapLayer";
-import { CITY_CENTER } from "../parcels/parcelCoordinates";
-import Link from "../ideas/inputs/Link";
 
+import type {
+  CyphPaymentQuote,
+} from "../marketplace/types";
+
+import {
+  useAuthContext,
+} from "../ideas/context/AuthContext";
+
+import LandmarkLayer from "./LandmarkLayer";
 import CypherVerseMapLayer from "./CypherVerseMapLayer";
 
 import {
@@ -64,16 +65,22 @@ import {
  * WORLD CONFIGURATION
  * =========================================================
  *
- * The initial 512 × 512 database-coordinate chunk is grid-aligned
- * and contains Genesis (2400, 2400). ParcelLayer requests the
- * neighboring chunks as the player moves through the 300 × 300 grid.
+ * Database coordinates:
  *
- * The backend /api/parcels endpoint filters each chunk by:
- *   minX, maxX, minY, maxY
+ * - World center: 2400, 2400
+ * - Parcel size: 16 × 16
+ * - Initial chunk: 512 × 512
  *
- * This keeps the full 90,000-parcel world from being downloaded
- * in one request.
+ * The initial chunk is aligned to the chunk grid and
+ * contains Genesis at (2400, 2400).
  */
+
+interface WorldBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
 
 const CHUNK_SIZE = 512;
 
@@ -90,6 +97,7 @@ const WORLD_BOUNDS: WorldBounds = {
   maxY: INITIAL_WORLD_MAX,
 };
 
+
 /**
  * =========================================================
  * CYPHERVERSE
@@ -105,15 +113,11 @@ export default function CypherVerse() {
     refreshCyphAccount,
   } = useAuthContext();
 
+
   /**
    * =======================================================
    * PARCEL DATA
    * =======================================================
-   *
-   * These are DATABASE coordinates.
-   *
-   * We start around the database world center rather than
-   * around database coordinate 0.
    */
 
   const {
@@ -125,20 +129,13 @@ export default function CypherVerse() {
   } = useParcels({
     enabled: true,
 
-    minX:
-      INITIAL_WORLD_MIN,
+    minX: WORLD_BOUNDS.minX,
+    maxX: WORLD_BOUNDS.maxX,
 
-    maxX:
-      INITIAL_WORLD_MAX,
+    minY: WORLD_BOUNDS.minY,
+    maxY: WORLD_BOUNDS.maxY,
 
-    minY:
-      INITIAL_WORLD_MIN,
-
-    maxY:
-      worldBounds.maxY,
-
-    chunkSize:
-      CHUNK_SIZE,
+    chunkSize: CHUNK_SIZE,
   });
 
 
@@ -154,9 +151,7 @@ export default function CypherVerse() {
   ] = useState<Parcel[]>([]);
 
   useEffect(() => {
-    setParcels(
-      fetchedParcels,
-    );
+    setParcels(fetchedParcels);
   }, [
     fetchedParcels,
   ]);
@@ -171,27 +166,22 @@ export default function CypherVerse() {
   const [
     selectedParcelId,
     setSelectedParcelId,
-  ] = useState<string | null>(
-    null,
+  ] = useState<string | null>(null);
+
+  const selectedParcel = useMemo(
+    () =>
+      parcels.find(
+        (parcel) =>
+          parcel.id === selectedParcelId,
+      ) ?? null,
+    [
+      parcels,
+      selectedParcelId,
+    ],
   );
 
-  const selectedParcel =
-    useMemo(
-      () =>
-        parcels.find(
-          (parcel) =>
-            parcel.id ===
-            selectedParcelId,
-        ) ?? null,
-      [
-        parcels,
-        selectedParcelId,
-      ],
-    );
-
   const selectedParcelProject =
-    selectedParcel?.project ??
-    null;
+    selectedParcel?.project ?? null;
 
 
   /**
@@ -203,9 +193,7 @@ export default function CypherVerse() {
   const [
     loadedParcelProject,
     setLoadedParcelProject,
-  ] = useState<Project | null>(
-    null,
-  );
+  ] = useState<Project | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -213,8 +201,7 @@ export default function CypherVerse() {
     setLoadedParcelProject(null);
 
     const slug =
-      selectedParcelProject?.slug ??
-      null;
+      selectedParcelProject?.slug ?? null;
 
     if (!slug) {
       return () => {
@@ -225,9 +212,7 @@ export default function CypherVerse() {
     void fetchPublicProject(slug)
       .then((project) => {
         if (!cancelled) {
-          setLoadedParcelProject(
-            project,
-          );
+          setLoadedParcelProject(project);
         }
       })
       .catch((projectError) => {
@@ -265,7 +250,10 @@ export default function CypherVerse() {
     clearAction,
   } = useMarketplace();
 
-  const [cyphCheckout, setCyphCheckout] = useState<{
+  const [
+    cyphCheckout,
+    setCyphCheckout,
+  ] = useState<{
     parcelId: string;
     orderId: string;
     quote: CyphPaymentQuote;
@@ -278,19 +266,15 @@ export default function CypherVerse() {
    * =======================================================
    */
 
-  const handleParcelSelect =
-    useCallback(
-      (parcel: Parcel) => {
-        setSelectedParcelId(
-          parcel.id,
-        );
-
-        clearAction();
-      },
-      [
-        clearAction,
-      ],
-    );
+  const handleParcelSelect = useCallback(
+    (parcel: Parcel) => {
+      setSelectedParcelId(parcel.id);
+      clearAction();
+    },
+    [
+      clearAction,
+    ],
+  );
 
 
   /**
@@ -299,40 +283,28 @@ export default function CypherVerse() {
    * =======================================================
    */
 
-  const handleBuyParcel =
-    useCallback(
-      async (
-        parcel: Parcel,
-      ) => {
+  const handleBuyParcel = useCallback(
+    async (parcel: Parcel) => {
+      if (actionParcelId || !parcel?.id) {
+        return;
+      }
 
-        if (
-          actionParcelId ||
-          !parcel?.id
-        ) {
-          return;
-        }
+      const result = await buyParcel(parcel);
 
-        const result =
-          await buyParcel(
-            parcel,
-          );
+      if (!result.success) {
+        return;
+      }
 
-        if (!result.success) {
-          return;
-        }
+      await refresh();
 
-        await refresh();
-
-        setSelectedParcelId(
-          parcel.id,
-        );
-      },
-      [
-        actionParcelId,
-        buyParcel,
-        refresh,
-      ],
-    );
+      setSelectedParcelId(parcel.id);
+    },
+    [
+      actionParcelId,
+      buyParcel,
+      refresh,
+    ],
+  );
 
 
   /**
@@ -343,16 +315,17 @@ export default function CypherVerse() {
    * First click creates the order and obtains a server quote.
    * Second click submits the payment to the backend.
    */
+
   const handleBuyWithCyph = useCallback(
     async (parcel: Parcel) => {
-      if (actionParcelId) {
+      if (actionParcelId || !parcel?.id) {
         return;
       }
 
       if (cyphCheckout?.parcelId === parcel.id) {
         const result = await payWithCyph(
           parcel.id,
-          cyphCheckout.orderId
+          cyphCheckout.orderId,
         );
 
         if (!result.success) {
@@ -374,7 +347,11 @@ export default function CypherVerse() {
 
       const result = await prepareCyphCheckout(parcel);
 
-      if (!result.success || !result.order || !result.quote) {
+      if (
+        !result.success ||
+        !result.order ||
+        !result.quote
+      ) {
         return;
       }
 
@@ -391,7 +368,7 @@ export default function CypherVerse() {
       prepareCyphCheckout,
       refresh,
       refreshCyphAccount,
-    ]
+    ],
   );
 
 
@@ -401,122 +378,92 @@ export default function CypherVerse() {
    * =======================================================
    */
 
-  const handleReserveParcel =
-    useCallback(
-      async (
-        parcel: Parcel,
-      ) => {
+  const handleReserveParcel = useCallback(
+    async (parcel: Parcel) => {
+      if (actionParcelId) {
+        return;
+      }
 
-        if (actionParcelId) {
-          return;
-        }
+      const result = await reserveParcel(parcel);
 
-        const result =
-          await reserveParcel(
-            parcel,
-          );
+      if (!result.success) {
+        return;
+      }
 
-        if (!result.success) {
-          return;
-        }
+      if (result.parcel) {
+        setParcels((currentParcels) =>
+          currentParcels.map((currentParcel) =>
+            currentParcel.id === result.parcel!.id
+              ? result.parcel!
+              : currentParcel,
+          ),
+        );
 
-        if (result.parcel) {
+        setSelectedParcelId(result.parcel.id);
+      }
 
-          setParcels(
-            (currentParcels) =>
-              currentParcels.map(
-                (currentParcel) =>
-                  currentParcel.id ===
-                  result.parcel!.id
-                    ? result.parcel!
-                    : currentParcel,
-              ),
-          );
-
-          setSelectedParcelId(
-            result.parcel.id,
-          );
-        }
-
-        await refresh();
-      },
-      [
-        actionParcelId,
-        reserveParcel,
-        refresh,
-      ],
-    );
+      await refresh();
+    },
+    [
+      actionParcelId,
+      reserveParcel,
+      refresh,
+    ],
+  );
 
 
   /**
    * =======================================================
    * LIST PARCEL
    * =======================================================
-   *
-   * The optional requestedPrice is supplied by the
-   * directory/panel listing UI.
-   *
-   * If it is not supplied, preserve the existing behavior
-   * and use the parcel's current price.
    */
 
-  const handleListParcel =
-    useCallback(
-      async (
-        parcel: Parcel,
-        requestedPrice?: string,
-      ) => {
+  const handleListParcel = useCallback(
+    async (
+      parcel: Parcel,
+      requestedPrice?: string,
+    ) => {
+      if (actionParcelId) {
+        return;
+      }
 
-        if (actionParcelId) {
-          return;
-        }
+      const price =
+        requestedPrice !== undefined
+          ? requestedPrice.trim()
+          : parcel.price !== null &&
+              parcel.price !== undefined
+            ? String(parcel.price).trim()
+            : "";
 
-        const price =
-          requestedPrice !== undefined
-            ? requestedPrice.trim()
-            : parcel.price !== null &&
-                parcel.price !== undefined
-              ? String(
-                  parcel.price,
-                ).trim()
-              : "";
+      const result = await listParcel(
+        parcel,
+        price,
+      );
 
-        const result =
-          await listParcel(
-            parcel,
-            price,
-          );
+      if (!result.success) {
+        return;
+      }
 
-        if (!result.success) {
-          return;
-        }
+      if (result.parcel) {
+        setParcels((currentParcels) =>
+          currentParcels.map((currentParcel) =>
+            currentParcel.id === result.parcel!.id
+              ? result.parcel!
+              : currentParcel,
+          ),
+        );
 
-        if (result.parcel) {
+        setSelectedParcelId(result.parcel.id);
+      }
 
-          setParcels(
-            (currentParcels) =>
-              currentParcels.map(
-                (currentParcel) =>
-                  currentParcel.id ===
-                  result.parcel!.id
-                    ? result.parcel!
-                    : currentParcel,
-              ),
-          );
-
-          setSelectedParcelId(
-            result.parcel.id,
-          );
-        }
-
-        await refresh();
-      },
-      [
-        actionParcelId,
-        listParcel,
-        refresh,
-      ],
-    );
+      await refresh();
+    },
+    [
+      actionParcelId,
+      listParcel,
+      refresh,
+    ],
+  );
 
 
   /**
@@ -535,12 +482,11 @@ export default function CypherVerse() {
 
   /**
    * =======================================================
-   * ERROR
+   * PARCEL LOADING ERROR
    * =======================================================
    */
 
   useEffect(() => {
-
     if (!error) {
       return;
     }
@@ -549,7 +495,6 @@ export default function CypherVerse() {
       "CypherVerse parcel loading error:",
       error,
     );
-
   }, [
     error,
   ]);
@@ -562,27 +507,19 @@ export default function CypherVerse() {
    */
 
   useEffect(() => {
-
     if (!selectedParcelId) {
       return;
     }
 
-    const stillLoaded =
-      parcels.some(
-        (parcel) =>
-          parcel.id ===
-          selectedParcelId,
-      );
+    const stillLoaded = parcels.some(
+      (parcel) =>
+        parcel.id === selectedParcelId,
+    );
 
     if (!stillLoaded) {
-
-      setSelectedParcelId(
-        null,
-      );
-
+      setSelectedParcelId(null);
       clearAction();
     }
-
   }, [
     parcels,
     selectedParcelId,
@@ -598,15 +535,12 @@ export default function CypherVerse() {
 
   return (
     <StandardReality
-
       environmentProps={{
         dev:
-          process.env.NODE_ENV ===
-          "development",
+          process.env.NODE_ENV === "development",
 
         canvasProps: {
-          frameloop:
-            "demand",
+          frameloop: "demand",
         },
       }}
 
@@ -620,16 +554,12 @@ export default function CypherVerse() {
           ================================================= */}
 
       {loadedParcelProject?.scene && (
-
         <EditorProvider
-          initialScene={
-            loadedParcelProject.scene
-          }
+          initialScene={loadedParcelProject.scene}
           editorActive={false}
         >
           <Scene />
         </EditorProvider>
-
       )}
 
 
@@ -640,11 +570,7 @@ export default function CypherVerse() {
       <LostWorld />
 
       <CloudySky
-        position={[
-          0,
-          0,
-          0,
-        ]}
+        position={[0, 0, 0]}
         colors={[
           0.7,
           0.85,
@@ -673,93 +599,58 @@ export default function CypherVerse() {
       <ambientLight />
 
 
-      {/* =================================================
-          PHYSICAL PARCEL WORLD
-          =================================================
+      
 
-          {/* WORLD NAME */}
-
-
-      <ParcelLayer
-  parcels={parcels}
-  tileSize={16}
-  origin={[0, 0, 0]}
-  interactive={true}
-
-              origin = [-2400, 0, -2400]
-          */}
-
-      <group
-        position-y={0}
-      >
+      <group position-y={0}>
 
         <ParcelLayer
+          parcels={parcels}
+          tileSize={16}
+          origin={[0, 0, 0]}
+          interactive={true}
 
-          parcels={
-            parcels
+          selectedParcelId={selectedParcelId}
+
+          onBuyWithCyph={handleBuyWithCyph}
+
+          cyphQuote={
+            cyphCheckout?.parcelId === selectedParcelId
+              ? cyphCheckout.quote
+              : null
           }
 
-  onBuyWithCyph={handleBuyWithCyph}
+          onReserve={handleReserveParcel}
 
-  cyphQuote={
-    cyphCheckout?.parcelId === selectedParcelId
-      ? cyphCheckout.quote
-      : null
-  }
+          actionError={actionError}
 
-  onReserve={
-    handleReserveParcel
-  }
+          onBuy={handleBuyParcel}
+          onList={handleListParcel}
+          actionParcelId={actionParcelId}
+          actionType={parcelActionType}
 
-          origin={[
-            0,
-            0,
-            0,
-          ]}
-
-          interactive={
-            true
-          }
-
-          selectedParcelId={
-            selectedParcelId
-          }
-
-  actionError={
-    actionError
-  }
-
-  onRequestBounds={({
-    minX,
-    maxX,
-    minY,
-    maxY,
-  }) => {
-    void loadChunk(
-      minX,
-      maxX,
-      minY,
-      maxY
-    );
-  }}
-/>
-
-
-<CypherVerseMapLayer showLabels={true} />
-
-<LandmarkLayer
-  parcels={parcels}
-  tileSize={16}
-  origin={[0, 0, 0]}
-/>
-
-</group>
-
+          onRequestBounds={({
+            minX,
+            maxX,
+            minY,
+            maxY,
+          }) => {
+            void loadChunk(
+              minX,
+              maxX,
+              minY,
+              maxY,
+            );
+          }}
+        />
 
         <CypherVerseMapLayer
-          showLabels={
-            true
-          }
+          showLabels={true}
+        />
+
+        <LandmarkLayer
+          parcels={parcels}
+          tileSize={16}
+          origin={[0, 0, 0]}
         />
 
       </group>
@@ -770,22 +661,13 @@ export default function CypherVerse() {
           ================================================= */}
 
       <ParcelDirectory
+        parcels={parcels}
 
-        parcels={
-          parcels
-        }
+        selectedParcelId={selectedParcelId}
 
-        selectedParcelId={
-          selectedParcelId
-        }
+        onSelect={handleParcelSelect}
 
-        onSelect={
-          handleParcelSelect
-        }
-
-        onBuy={
-          handleBuyParcel
-        }
+        onBuy={handleBuyParcel}
 
         onBuyWithCyph={handleBuyWithCyph}
 
@@ -800,49 +682,27 @@ export default function CypherVerse() {
         cyphAccountError={cyphAccountError}
         isAuthenticated={isAuthenticated}
 
-        onReserve={
-          handleReserveParcel
-        }
+        onReserve={handleReserveParcel}
+        onList={handleListParcel}
 
-        onList={
-          handleListParcel
-        }
-
-        actionParcelId={
-          actionParcelId
-        }
-
-        actionType={
-          parcelActionType
-        }
-
-        actionError={
-          actionError
-        }
-
+        actionParcelId={actionParcelId}
+        actionType={parcelActionType}
+        actionError={actionError}
       />
 
 
       {/* =================================================
-          WORLD TERRAIN
-          ================================================= */}
-
-      
-
-
-      {/* ===================================================
           LOADING
-          ===================================================
-
-          Loading state is intentionally silent here.
-          ParcelLayer/Directory can continue rendering the
-          previous state while a refresh is in progress.
-          =================================================== */}
+          ================================================= */}
 
       {loading && null}
 
-      <EditorProvider editorActive={false}>
 
+      {/* =================================================
+          CYPH ACTIVITY
+          ================================================= */}
+
+      <EditorProvider editorActive={false}>
         <Link
           href="/account"
           position-x={-1.5}

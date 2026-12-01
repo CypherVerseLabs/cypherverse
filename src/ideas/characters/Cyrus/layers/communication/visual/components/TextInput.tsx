@@ -5,6 +5,8 @@ import { animated, useSpring } from "@react-spring/three";
 import { Interactable, useEnvironment, usePlayer } from "cyengine";
 import { Vector3 } from "three";
 
+const AnimatedMeshStandardMaterial = (animated as any).meshStandardMaterial;
+
 type TextProps = {
   value: string;
   setValue: (s: string) => void;
@@ -33,7 +35,7 @@ export default function TextInput(props: TextProps) {
   const inputRef = useRef<HTMLInputElement>();
   const [focused, setFocused] = useState(false);
   const [cursorPos, setCursorPos] = useState<number | null>(null);
-  const protectClick = useRef(false); // used to click off of the input to blur
+  const protectClick = useRef(false);
   const textRef = useRef<any>();
 
   const { color } = useSpring({ color: focused ? "#000" : "#828282" });
@@ -44,7 +46,7 @@ export default function TextInput(props: TextProps) {
       inputRef.current.setAttribute("type", inputType);
       inputRef.current.style.zIndex = "-99";
       inputRef.current.style.opacity = "0";
-      inputRef.current.style.fontSize = "16px"; // this disables zoom on mobile
+      inputRef.current.style.fontSize = "16px";
       inputRef.current.style.position = "absolute";
       inputRef.current.style.left = "50%";
       inputRef.current.style.top = "0";
@@ -69,7 +71,6 @@ export default function TextInput(props: TextProps) {
   }, [persist, enabled, inputType]);
 
   useEffect(() => {
-    // persist inputs will be there while not enabled, so make sure side effects don't run
     if (!enabled && persist) return;
 
     if (focused) {
@@ -189,7 +190,7 @@ export default function TextInput(props: TextProps) {
         smoothness={4}
         position-z={-0.001}
       >
-        <animated.meshStandardMaterial color={color} />
+        <AnimatedMeshStandardMaterial color={color} />
       </RoundedBox>
     </group>
   );

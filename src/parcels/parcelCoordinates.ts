@@ -150,30 +150,3 @@ export function landmarkToWorldPosition(
   ];
 }
 
-/**
- * Convert a Three.js world position into database
- * coordinates.
- *
- * The optional origin must match the origin used when
- * converting the position into Three.js coordinates.
- */
-export function worldPositionToDatabaseCoordinates(
-  worldX: number,
-  worldZ: number,
-  origin: [number, number, number] = [0, 0, 0],
-): {
-  x: number;
-  y: number;
-} {
-  return {
-    x:
-      worldX -
-      origin[0] +
-      CITY_CENTER,
-
-    y:
-      worldZ -
-      origin[2] +
-      CITY_CENTER,
-  };
-}

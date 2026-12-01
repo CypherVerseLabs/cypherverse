@@ -19,6 +19,11 @@ import type {
 } from "./types";
 
 import type { CyphPaymentQuote } from "../marketplace/types";
+import ParcelOverviewMap from "./ParcelOverviewMap";
+import {
+  WORLD_DISTRICTS,
+  getDistrictAt,
+} from "../worlds/districts";
 
 
 /**
