@@ -17,7 +17,9 @@ type NativeEditorToolbarProps = {
   onMove: () => void;
   onRotate: () => void;
   onScale: () => void;
-  onProperties: () => void;\n  onHierarchy: () => void;\n  onHelp: () => void;
+  onProperties: () => void;
+  onHierarchy: () => void;
+  onHelp: () => void;
   onSave: () => void;
   onExport: () => void;
   onLoad: () => void;
@@ -49,7 +51,9 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
     { label: "MOVE", onClick: onMove, active: activePanel === "move", disabled: !hasSelection },
     { label: "ROTATE", onClick: onRotate, active: activePanel === "rotate", disabled: !hasSelection },
     { label: "SCALE", onClick: onScale, active: activePanel === "scale", disabled: !hasSelection },
-    { label: "PROPS", onClick: onProperties, active: activePanel === "properties", disabled: !hasSelection },\n    { label: "TREE", onClick: onHierarchy, active: activePanel === "hierarchy" },\n    { label: "HELP", onClick: onHelp, active: activePanel === "help" },
+    { label: "PROPS", onClick: onProperties, active: activePanel === "properties", disabled: !hasSelection },
+    { label: "TREE", onClick: onHierarchy, active: activePanel === "hierarchy" },
+    { label: "HELP", onClick: onHelp, active: activePanel === "help" },
     { label: "EXPORT", onClick: onExport },
     { label: "SAVE", onClick: onSave, disabled: !projectId || projectSaving },
     { label: "LOAD", onClick: onLoad, disabled: !projectId || projectLoading },
