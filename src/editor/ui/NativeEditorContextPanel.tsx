@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Button, Tool } from "cyengine";
+import { Button, TextInput } from "cyengine";
 import { getSceneObjectIdeas } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
 import type { TransformMode } from "../context/transformMode";
 
-type ActivePanel = "add" | "move" | "rotate" | "scale" | "help" | null;
+type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "help" | null;
 type Vector3 = [number, number, number];
 
 type Props = {
@@ -14,6 +14,12 @@ type Props = {
   setTransformMode: (mode: TransformMode) => void;
   updateTransform: (id: string, transform: Partial<SceneObject["transform"]>) => void;
   addIdea: (type: string) => void;
+  sceneObjects: SceneObject[];
+  selectedId?: string;
+  select: (id?: string) => void;
+  updateObject: (id: string, changes: Partial<SceneObject>) => void;
+  duplicateObject: (id: string) => void;
+  removeObject: (id: string) => void;
   onClose: () => void;
 };
 
@@ -29,6 +35,12 @@ export default function NativeEditorContextPanel({
   setTransformMode,
   updateTransform,
   addIdea,
+  sceneObjects,
+  selectedId,
+  select,
+  updateObject,
+  duplicateObject,
+  removeObject,
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
@@ -40,7 +52,7 @@ export default function NativeEditorContextPanel({
   const pageCount = Math.max(1, Math.ceil(ideas.length / pageSize));
   const visibleIdeas = ideas.slice(page * pageSize, (page + 1) * pageSize);
 
-  if (!panel || panel === "help") return null;
+  if (!panel) return null;\n\n  if (panel === "help") {\n    return (\n      <group position={[0, 0.05, 0]}>\n        <Button position={[0, 0.18, 0]} width={0.48} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE HELP</Button>\n        <Button position={[0, 0.02, 0]} width={0.8} fontSize={0.028} color="#d8e0eb" textColor="#17202b" outline={false}>SELECT OBJECTS WITH YOUR CONTROLLER</Button>\n        <Button position={[0, -0.12, 0]} width={0.8} fontSize={0.028} color="#d8e0eb" textColor="#17202b" outline={false}>USE MOVE / ROTATE / SCALE TO EDIT</Button>\n        <Button position={[0, -0.26, 0]} width={0.8} fontSize={0.028} color="#d8e0eb" textColor="#17202b" outline={false}>UNDO AND REDO USE EDITOR HISTORY</Button>\n      </group>\n    );\n  }\n\n  if (panel === "hierarchy") {\n    const rows = sceneObjects.slice(0, 10);\n    return (\n      <group>\n        <Button position={[0, 0.2, 0]} width={0.48} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE HIERARCHY</Button>\n        {rows.map((object, index) => (\n          <Button key={object.id} position={[0, 0.05 - index * 0.105, 0]} width={0.75} fontSize={0.025} color={object.id === selectedId ? "#4778d8" : "#d8e0eb"} textColor={object.id === selectedId ? "#ffffff" : "#17202b"} onClick={() => select(object.id)}>\n            {(object.name || object.type).slice(0, 26).toUpperCase()}\n          </Button>\n        ))}\n        {sceneObjects.length > 10 && <Button position={[0, -1.05, 0]} width={0.7} fontSize={0.022} color="#34465a" textColor="#ffffff" outline={false}>SHOWING FIRST 10 OBJECTS</Button>}\n      </group>\n    );\n  }\n\n  if (panel === "properties") {\n    if (!selectedObject) return <Button position={[0, 0, 0]} width={0.6} fontSize={0.03} color="#34465a" textColor="#ffffff" onClick={onClose}>SELECT AN OBJECT · CLOSE</Button>;\n    return (\n      <group>\n        <Button position={[0, 0.2, 0]} width={0.48} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE PROPERTIES</Button>\n        <TextInput position={[0, 0.04, 0]} width={0.72} fontSize={0.035} value={selectedObject.name ?? selectedObject.type} onChange={(name) => updateObject(selectedObject.id, { name })} placeholder="Object name" />\n        <Button position={[-0.2, -0.12, 0]} width={0.34} fontSize={0.026} color={selectedObject.visible === false ? "#4a5360" : "#4778d8"} textColor="#ffffff" onClick={() => updateObject(selectedObject.id, { visible: selectedObject.visible === false })}>{selectedObject.visible === false ? "SHOW" : "HIDE"}</Button>\n        <Button position={[0.2, -0.12, 0]} width={0.34} fontSize={0.026} color={selectedObject.locked ? "#4778d8" : "#4a5360"} textColor="#ffffff" onClick={() => updateObject(selectedObject.id, { locked: !selectedObject.locked })}>{selectedObject.locked ? "UNLOCK" : "LOCK"}</Button>\n        <Button position={[-0.2, -0.28, 0]} width={0.34} fontSize={0.026} color="#34465a" textColor="#ffffff" onClick={() => duplicateObject(selectedObject.id)}>DUPLICATE</Button>\n        <Button position={[0.2, -0.28, 0]} width={0.34} fontSize={0.026} color="#7d3030" textColor="#ffffff" onClick={() => { removeObject(selectedObject.id); onClose(); }}>DELETE</Button>\n      </group>\n    );\n  }
 
   if (panel === "add") {
     return (
