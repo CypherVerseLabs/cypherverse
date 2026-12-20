@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, Tool } from "cyengine";
 
-type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "help" | null;
+type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "deploy" | "help" | null;
 
 type NativeEditorToolbarProps = {
   activePanel: ActivePanel;
