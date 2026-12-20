@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Tool } from "cyengine";
-import { getSceneObjectIdeas } from "../ideas";
+import { getRegisteredIdeas } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
 import type { TransformMode } from "../context/transformMode";
 
@@ -33,7 +33,7 @@ export default function NativeEditorContextPanel({
 }: Props) {
   const [page, setPage] = useState(0);
   const ideas = useMemo(
-    () => getSceneObjectIdeas().filter((idea) =>
+    () => getRegisteredIdeas().filter((idea) =>
       ["ground", "cloudySky", "rain", "toxicGass", "transparentFloor",
        "speakerRadio", "videoPlayer", "youtubePlayer", "probe", "cyrus"].includes(idea.id)
     ),
