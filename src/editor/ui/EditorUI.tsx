@@ -398,11 +398,18 @@ export default function EditorUI({
   ]);
 
   useEffect(() => {
-    if (!selectedObject) {
+    if (
+      !selectedObject &&
+      (activePanel === "move" ||
+        activePanel === "rotate" ||
+        activePanel === "scale" ||
+        activePanel === "properties")
+    ) {
       setActivePanel(null);
     }
   }, [
     selectedObject,
+    activePanel,
   ]);
 
   const handleLoadFile =
