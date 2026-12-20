@@ -1,4 +1,6 @@
 import { Html } from "@react-three/drei";
+import { useEnvironment } from "cyengine";
+import NativeEditorToolbar from "./NativeEditorToolbar";
 
 import {
   ChangeEvent,
@@ -124,6 +126,7 @@ export default function EditorUI({
   const [deploymentSuccess, setDeploymentSuccess] = useState<string | null>(null);
 
   const { authFetch } = useAuthContext();
+  const { device } = useEnvironment();
 
   const {
     scene,
@@ -706,6 +709,34 @@ export default function EditorUI({
   }
 
   return (
+    <>
+      {/* XR uses CyEngine's native Tool/HUD/Button/Interactable stack.
+          Desktop and mobile retain the existing HTML panels until their
+          controls are migrated to engine primitives. */}
+      {device.xr && (
+        <NativeEditorToolbar
+          activePanel={activePanel}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          hasSelection={Boolean(selectedObject)}
+          projectId={projectId}
+          projectSaving={projectSaving}
+          projectLoading={projectLoading}
+          onAdd={() => togglePanel("add")}
+          onUndo={undo}
+          onRedo={redo}
+          onMove={() => activateTransform("translate")}
+          onRotate={() => activateTransform("rotate")}
+          onScale={() => activateTransform("scale")}
+          onHelp={() => togglePanel("help")}
+          onSave={handleSaveProject}
+          onExport={saveScene}
+          onLoad={handleLoadProject}
+          onDeploy={handleOpenDeployPanel}
+          onPublish={handlePublishProject}
+        />
+      )}
+      {!device.xr && (
     <Html
       fullscreen
       zIndexRange={[
@@ -1154,6 +1185,8 @@ export default function EditorUI({
         </div>
       </div>
     </Html>
+      )}
+    </>
   );
 }
 
