@@ -757,6 +757,7 @@ export default function EditorUI({
             <NativeEditorContextPanel
               panel={activePanel}
               selectedObject={selectedObject}
+              selectedDefinition={selectedDefinition}
               transformMode={transformMode}
               setTransformMode={setTransformMode}
               updateTransform={updateTransform}
