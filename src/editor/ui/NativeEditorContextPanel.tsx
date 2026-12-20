@@ -3,8 +3,9 @@ import { Button, TextInput } from "cyengine";
 import { getSceneObjectIdeas } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
 import type { TransformMode } from "../context/transformMode";
+import type { Parcel } from "../../parcels/types";
 
-type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "help" | null;
+type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "deploy" | "help" | null;
 type Vector3 = [number, number, number];
 
 type Props = {
@@ -20,6 +21,12 @@ type Props = {
   updateObject: (id: string, changes: { name?: string; visible?: boolean; locked?: boolean }) => void;
   duplicateObject: (id: string) => void;
   removeObject: (id: string) => void;
+  parcels: Parcel[];
+  parcelsLoading: boolean;
+  deployingParcelId: string | null;
+  deploymentError: string | null;
+  deploymentSuccess: string | null;
+  onDeployParcel: (parcel: Parcel) => void;
   onClose: () => void;
 };
 
@@ -41,9 +48,16 @@ export default function NativeEditorContextPanel({
   updateObject,
   duplicateObject,
   removeObject,
+  parcels,
+  parcelsLoading,
+  deployingParcelId,
+  deploymentError,
+  deploymentSuccess,
+  onDeployParcel,
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
+  const [confirmParcelId, setConfirmParcelId] = useState<string | null>(null);
   const ideas = useMemo(
     () => getSceneObjectIdeas(),
     []
@@ -76,6 +90,39 @@ export default function NativeEditorContextPanel({
           </Button>
         ))}
         {sceneObjects.length > 10 && <Button position={[0, -1.05, 0]} width={0.7} fontSize={0.022} color="#34465a" textColor="#ffffff" outline={false}>SHOWING FIRST 10 OBJECTS</Button>}
+      </group>
+    );
+  }
+
+  if (panel === "deploy") {
+    const available = parcels.filter((parcel) => !parcel.project);
+    return (
+      <group position={[0, 0.85, 0]}>
+        <Button position={[0, 0.2, 0]} width={0.52} fontSize={0.033} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE DEPLOY</Button>
+        {parcelsLoading ? (
+          <Button position={[0, 0, 0]} width={0.7} fontSize={0.027} color="#34465a" textColor="#ffffff" outline={false}>LOADING OWNED PARCELS...</Button>
+        ) : available.length === 0 ? (
+          <Button position={[0, 0, 0]} width={0.78} fontSize={0.026} color="#34465a" textColor="#ffffff" outline={false}>NO AVAILABLE OWNED PARCELS</Button>
+        ) : available.slice(0, 6).map((parcel, index) => {
+          const label = parcel.name || parcel.estateId || `PARCEL ${parcel.x}, ${parcel.y}`;
+          const confirming = confirmParcelId === parcel.id;
+          const busy = deployingParcelId === parcel.id;
+          return (
+            <Button key={parcel.id} position={[0, 0.04 - index * 0.13, 0]} width={0.82} fontSize={0.025} color={confirming ? "#4778d8" : busy ? "#4a5360" : "#d8e0eb"} textColor={confirming || busy ? "#ffffff" : "#17202b"} onClick={() => {
+              if (busy) return;
+              if (confirming) {
+                setConfirmParcelId(null);
+                onDeployParcel(parcel);
+              } else {
+                setConfirmParcelId(parcel.id);
+              }
+            }}>
+              {busy ? "DEPLOYING..." : confirming ? `CONFIRM: ${String(label).slice(0, 20)}` : String(label).slice(0, 28).toUpperCase()}
+            </Button>
+          );
+        })}
+        {deploymentError && <Button position={[0, -0.82, 0]} width={0.82} fontSize={0.022} color="#7d3030" textColor="#ffffff" outline={false}>DEPLOYMENT FAILED · CHECK DETAILS</Button>}
+        {deploymentSuccess && <Button position={[0, -0.82, 0]} width={0.82} fontSize={0.022} color="#286447" textColor="#ffffff" outline={false}>PROJECT DEPLOYED</Button>}
       </group>
     );
   }
