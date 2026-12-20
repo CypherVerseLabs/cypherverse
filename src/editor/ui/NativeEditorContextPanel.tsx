@@ -61,6 +61,7 @@ export default function NativeEditorContextPanel({
 }: Props) {
   const [page, setPage] = useState(0);
   const [propertyPage, setPropertyPage] = useState(0);
+  const [jsonDrafts, setJsonDrafts] = useState<Record<string, string>>({});
   const [confirmParcelId, setConfirmParcelId] = useState<string | null>(null);
   const ideas = useMemo(
     () => getIdeaDefinitions().map((definition) => ({ id: definition.type, name: definition.name })),
@@ -171,24 +172,32 @@ export default function NativeEditorContextPanel({
                 <Button position={[0, 0.045, 0]} width={0.72} fontSize={0.023} color="#34465a" textColor="#ffffff" outline={false}>{(field.label ?? field.name).slice(0, 18).toUpperCase()}</Button>
                 {vector.map((value: number, axis: number) => (
                   <group key={field.name + "-" + axis} position={[(axis - (count - 1) / 2) * 0.24, -0.035, 0]}>
-                    <Button position={[0, 0.015, 0]} width={0.21} fontSize={0.021} color="#d8e0eb" textColor="#17202b" onClick={() => { const next = [...vector]; next[axis] = Number((value - (field.step ?? 0.1)).toFixed(3)); updateValue(next); }}>-</Button>
+                    <Button position={[0, 0.015, 0]} width={0.21} fontSize={0.021} color="#d8e0eb" textColor="#17202b" onClick={() => { const next = [...vector]; next[axis] = Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, Number((value - (field.step ?? 0.1)).toFixed(3)))); updateValue(next); }}>-</Button>
                     <Button position={[0, -0.065, 0]} width={0.21} fontSize={0.019} color="#26384c" textColor="#ffffff" outline={false}>{["X", "Y", "Z"][axis]}</Button>
-                    <Button position={[0, -0.145, 0]} width={0.21} fontSize={0.021} color="#d8e0eb" textColor="#17202b" onClick={() => { const next = [...vector]; next[axis] = Number((value + (field.step ?? 0.1)).toFixed(3)); updateValue(next); }}>+</Button>
+                    <Button position={[0, -0.145, 0]} width={0.21} fontSize={0.021} color="#d8e0eb" textColor="#17202b" onClick={() => { const next = [...vector]; next[axis] = Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, Number((value + (field.step ?? 0.1)).toFixed(3)))); updateValue(next); }}>+</Button>
                   </group>
                 ))}
               </group>
             );
           }
-          if (field.type === "array" || field.type === "object") {
+          if (field.type === "array" || field.type === "object" || field.type === "unknown") {
+            const fallback = field.type === "array" ? [] : {};
+            const draft = jsonDrafts[field.name] ?? JSON.stringify(current ?? fallback);
             return (
               <TextInput key={field.name} position={[0, y, 0]} width={0.72} fontSize={0.022}
-                value={JSON.stringify(current ?? (field.type === "array" ? [] : {}))}
+                value={draft}
                 placeholder={(field.label ?? field.name) + " · JSON"}
                 onChange={(raw) => {
+                  setJsonDrafts((previous) => ({ ...previous, [field.name]: raw }));
                   try {
                     const parsed = JSON.parse(raw);
-                    if (field.type === "array" ? Array.isArray(parsed) : parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) updateValue(parsed);
-                  } catch { /* Preserve the last valid value while JSON is incomplete. */ }
+                    const valid = field.type === "array"
+                      ? Array.isArray(parsed)
+                      : field.type === "object"
+                        ? parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+                        : true;
+                    if (valid) updateValue(parsed);
+                  } catch { /* Keep the editable draft until valid JSON is entered. */ }
                 }}
               />
             );
