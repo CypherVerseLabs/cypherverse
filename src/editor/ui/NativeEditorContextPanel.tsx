@@ -17,7 +17,7 @@ type Props = {
   sceneObjects: SceneObject[];
   selectedId?: string;
   select: (id?: string) => void;
-  updateObject: (id: string, changes: Partial<SceneObject>) => void;
+  updateObject: (id: string, changes: { name?: string; visible?: boolean; locked?: boolean }) => void;
   duplicateObject: (id: string) => void;
   removeObject: (id: string) => void;
   onClose: () => void;
@@ -56,7 +56,7 @@ export default function NativeEditorContextPanel({
 
   if (panel === "help") {
     return (
-      <group position={[0, 0.05, 0]}>
+      <group position={[0, 0.85, 0]}>
         <Button position={[0, 0.18, 0]} width={0.48} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE HELP</Button>
         <Button position={[0, 0.02, 0]} width={0.8} fontSize={0.028} color="#d8e0eb" textColor="#17202b" outline={false}>SELECT OBJECTS WITH YOUR CONTROLLER</Button>
         <Button position={[0, -0.12, 0]} width={0.8} fontSize={0.028} color="#d8e0eb" textColor="#17202b" outline={false}>USE MOVE / ROTATE / SCALE TO EDIT</Button>
