@@ -736,7 +736,10 @@ export default function EditorUI({
           onPublish={handlePublishProject}
         />
       )}
-      {!device.xr && (
+      {/* The contextual/deployment panels are still DOM-backed. Keep them
+          available when explicitly opened in XR while their native CyEngine
+          equivalents are implemented; the always-visible XR toolbar is native. */}
+      {(!device.xr || activePanel !== null || deployPanelOpen) && (
     <Html
       fullscreen
       zIndexRange={[
