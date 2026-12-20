@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Tool } from "cyengine";
-import { getRegisteredIdeas } from "../ideas";
+import { getSceneObjectIdeas } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
 import type { TransformMode } from "../context/transformMode";
 
@@ -33,10 +33,7 @@ export default function NativeEditorContextPanel({
 }: Props) {
   const [page, setPage] = useState(0);
   const ideas = useMemo(
-    () => getRegisteredIdeas().filter((idea) =>
-      ["ground", "cloudySky", "rain", "toxicGass", "transparentFloor",
-       "speakerRadio", "videoPlayer", "youtubePlayer", "probe", "cyrus"].includes(idea.id)
-    ),
+    () => getSceneObjectIdeas(),
     []
   );
   const pageSize = 8;
@@ -47,7 +44,6 @@ export default function NativeEditorContextPanel({
 
   if (panel === "add") {
     return (
-      <Tool name="CypherVerse Add Ideas" icon="plus" pos={[0.72, -0.28]} disableDraggable>
         <group>
           <Button position={[0, 0.18, 0]} width={0.46} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE ADD</Button>
           {visibleIdeas.map((idea, index) => (
@@ -67,7 +63,6 @@ export default function NativeEditorContextPanel({
           <Button position={[0.28, -0.52, 0]} width={0.35} fontSize={0.025} color="#34465a" textColor="#ffffff" onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}>NEXT</Button>
           <Button position={[0, -0.64, 0]} width={0.28} fontSize={0.022} color="#26384c" textColor="#ffffff" outline={false}>{`PAGE ${page + 1}/${pageCount}`}</Button>
         </group>
-      </Tool>
     );
   }
 
@@ -82,7 +77,6 @@ export default function NativeEditorContextPanel({
   };
 
   return (
-    <Tool name={`CypherVerse ${panel}`} icon="move" pos={[0.72, -0.28]} disableDraggable>
       <group>
         <Button position={[0, 0.2, 0]} width={0.48} fontSize={0.035} color="#26384c" textColor="#ffffff" onClick={onClose}>CLOSE {panel.toUpperCase()}</Button>
         {!selectedObject || !values ? (
@@ -103,6 +97,5 @@ export default function NativeEditorContextPanel({
           </>
         )}
       </group>
-    </Tool>
   );
 }
