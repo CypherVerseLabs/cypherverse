@@ -1,6 +1,7 @@
 import { Html } from "@react-three/drei";
 import { useEnvironment } from "cyengine";
 import NativeEditorToolbar from "./NativeEditorToolbar";
+import NativeEditorContextPanel from "./NativeEditorContextPanel";
 
 import {
   ChangeEvent,
@@ -713,6 +714,17 @@ export default function EditorUI({
       {/* XR uses CyEngine's native Tool/HUD/Button/Interactable stack.
           Desktop and mobile retain the existing HTML panels until their
           controls are migrated to engine primitives. */}
+      {device.xr && activePanel && (
+        <NativeEditorContextPanel
+          panel={activePanel}
+          selectedObject={selectedObject}
+          transformMode={transformMode}
+          setTransformMode={setTransformMode}
+          updateTransform={updateTransform}
+          addIdea={addIdea}
+          onClose={() => setActivePanel(null)}
+        />
+      )}
       {device.xr && (
         <NativeEditorToolbar
           activePanel={activePanel}
@@ -739,7 +751,7 @@ export default function EditorUI({
       {/* The contextual/deployment panels are still DOM-backed. Keep them
           available when explicitly opened in XR while their native CyEngine
           equivalents are implemented; the always-visible XR toolbar is native. */}
-      {(!device.xr || activePanel !== null || deployPanelOpen) && (
+      {(!device.xr || deployPanelOpen) && (
     <Html
       fullscreen
       zIndexRange={[
