@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, Tool } from "cyengine";
 
-type ActivePanel = "add" | "move" | "rotate" | "scale" | "help" | null;
+type ActivePanel = "add" | "move" | "rotate" | "scale" | "properties" | "hierarchy" | "help" | null;
 
 type NativeEditorToolbarProps = {
   activePanel: ActivePanel;
@@ -17,7 +17,7 @@ type NativeEditorToolbarProps = {
   onMove: () => void;
   onRotate: () => void;
   onScale: () => void;
-  onHelp: () => void;
+  onProperties: () => void;\n  onHierarchy: () => void;\n  onHelp: () => void;
   onSave: () => void;
   onExport: () => void;
   onLoad: () => void;
@@ -38,7 +38,7 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
   const {
     activePanel, canUndo, canRedo, hasSelection, projectId,
     projectSaving, projectLoading, onAdd, onUndo, onRedo,
-    onMove, onRotate, onScale, onHelp, onSave, onExport,
+    onMove, onRotate, onScale, onProperties, onHierarchy, onHelp, onSave, onExport,
     onLoad, onDeploy, onPublish, contextPanel,
   } = props;
 
@@ -49,7 +49,7 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
     { label: "MOVE", onClick: onMove, active: activePanel === "move", disabled: !hasSelection },
     { label: "ROTATE", onClick: onRotate, active: activePanel === "rotate", disabled: !hasSelection },
     { label: "SCALE", onClick: onScale, active: activePanel === "scale", disabled: !hasSelection },
-    { label: "HELP", onClick: onHelp, active: activePanel === "help" },
+    { label: "PROPS", onClick: onProperties, active: activePanel === "properties", disabled: !hasSelection },\n    { label: "TREE", onClick: onHierarchy, active: activePanel === "hierarchy" },\n    { label: "HELP", onClick: onHelp, active: activePanel === "help" },
     { label: "EXPORT", onClick: onExport },
     { label: "SAVE", onClick: onSave, disabled: !projectId || projectSaving },
     { label: "LOAD", onClick: onLoad, disabled: !projectId || projectLoading },
