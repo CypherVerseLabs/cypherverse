@@ -721,9 +721,8 @@ export default function EditorUI({
 
   return (
     <>
-      {/* XR uses CyEngine's native Tool/HUD/Button/Interactable stack.
-          Desktop and mobile retain the existing HTML panels until their
-          controls are migrated to engine primitives. */}
+      {/* XR uses one CyEngine Tool/HUD surface for the native editor toolbar
+          and contextual panels. Desktop/mobile keep their existing HTML UI. */}
       {device.xr && (
         <NativeEditorToolbar
           activePanel={activePanel}
@@ -772,9 +771,8 @@ export default function EditorUI({
           ) : null}
         />
       )}
-      {/* The contextual/deployment panels are still DOM-backed. Keep them
-          available when explicitly opened in XR while their native CyEngine
-          equivalents are implemented; the always-visible XR toolbar is native. */}
+      {/* The existing HTML editor remains the desktop/mobile presentation.
+          XR panels are rendered through the native CyEngine Tool above. */}
       {(!device.xr || deployPanelOpen) && (
     <Html
       fullscreen
