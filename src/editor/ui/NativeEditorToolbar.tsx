@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button, Tool } from "cyengine";
 
 type ActivePanel = "add" | "move" | "rotate" | "scale" | "help" | null;
@@ -22,6 +23,7 @@ type NativeEditorToolbarProps = {
   onLoad: () => void;
   onDeploy: () => void;
   onPublish: () => void;
+  contextPanel?: ReactNode;
 };
 
 /**
@@ -37,7 +39,7 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
     activePanel, canUndo, canRedo, hasSelection, projectId,
     projectSaving, projectLoading, onAdd, onUndo, onRedo,
     onMove, onRotate, onScale, onHelp, onSave, onExport,
-    onLoad, onDeploy, onPublish,
+    onLoad, onDeploy, onPublish, contextPanel,
   } = props;
 
   const items = [
@@ -73,6 +75,7 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
           </Button>
         ))}
       </group>
+      {contextPanel}
     </Tool>
   );
 }
