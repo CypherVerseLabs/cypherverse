@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, TextInput } from "cyengine";
 import { getSceneObjectIdeas } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
+import type { AnyIdeaDefinition } from "../ideas";
 import type { TransformMode } from "../context/transformMode";
 import type { Parcel } from "../../parcels/types";
 
@@ -11,6 +12,7 @@ type Vector3 = [number, number, number];
 type Props = {
   panel: ActivePanel;
   selectedObject?: SceneObject;
+  selectedDefinition?: AnyIdeaDefinition;
   transformMode: TransformMode;
   setTransformMode: (mode: TransformMode) => void;
   updateTransform: (id: string, transform: Partial<SceneObject["transform"]>) => void;
@@ -18,7 +20,7 @@ type Props = {
   sceneObjects: SceneObject[];
   selectedId?: string;
   select: (id?: string) => void;
-  updateObject: (id: string, changes: { name?: string; visible?: boolean; locked?: boolean }) => void;
+  updateObject: (id: string, changes: { name?: string; visible?: boolean; locked?: boolean; props?: Record<string, unknown> }) => void;
   duplicateObject: (id: string) => void;
   removeObject: (id: string) => void;
   parcels: Parcel[];
@@ -38,6 +40,7 @@ type Props = {
 export default function NativeEditorContextPanel({
   panel,
   selectedObject,
+  selectedDefinition,
   transformMode,
   setTransformMode,
   updateTransform,
@@ -137,6 +140,31 @@ export default function NativeEditorContextPanel({
         <Button position={[0.2, -0.12, 0]} width={0.34} fontSize={0.026} color={selectedObject.locked ? "#4778d8" : "#4a5360"} textColor="#ffffff" onClick={() => updateObject(selectedObject.id, { locked: !selectedObject.locked })}>{selectedObject.locked ? "UNLOCK" : "LOCK"}</Button>
         <Button position={[-0.2, -0.28, 0]} width={0.34} fontSize={0.026} color="#34465a" textColor="#ffffff" onClick={() => duplicateObject(selectedObject.id)}>DUPLICATE</Button>
         <Button position={[0.2, -0.28, 0]} width={0.34} fontSize={0.026} color="#7d3030" textColor="#ffffff" onClick={() => { removeObject(selectedObject.id); onClose(); }}>DELETE</Button>
+        {selectedDefinition?.schema.slice(0, 5).map((field, index) => {
+          const current = (selectedObject.props as Record<string, unknown>)[field.name];
+          const y = -0.46 - index * 0.16;
+          const updateValue = (value: unknown) => updateObject(selectedObject.id, {
+            props: { ...(selectedObject.props as Record<string, unknown>), [field.name]: value },
+          });
+          if (field.type === "boolean") {
+            return <Button key={field.name} position={[0, y, 0]} width={0.72} fontSize={0.024} color={current ? "#4778d8" : "#4a5360"} textColor="#ffffff" onClick={() => updateValue(!Boolean(current))}>{`${field.label ?? field.name}: ${current ? "ON" : "OFF"}`}</Button>;
+          }
+          if (["number", "float", "integer", "radius"].includes(field.type)) {
+            const number = Number(current ?? 0);
+            const step = field.step ?? (field.type === "integer" ? 1 : 0.1);
+            return (
+              <group key={field.name} position={[0, y, 0]}>
+                <Button position={[-0.22, 0, 0]} width={0.34} fontSize={0.022} color="#34465a" textColor="#ffffff" outline={false}>{(field.label ?? field.name).slice(0, 12).toUpperCase()}</Button>
+                <Button position={[0.05, 0, 0]} width={0.2} fontSize={0.025} color="#d8e0eb" textColor="#17202b" onClick={() => updateValue(field.type === "integer" ? Math.round(number - step) : number - step)}>−</Button>
+                <Button position={[0.27, 0, 0]} width={0.2} fontSize={0.025} color="#d8e0eb" textColor="#17202b" onClick={() => updateValue(field.type === "integer" ? Math.round(number + step) : number + step)}>+</Button>
+              </group>
+            );
+          }
+          if (["string", "image", "video", "audio", "gltf", "color"].includes(field.type)) {
+            return <TextInput key={field.name} position={[0, y, 0]} width={0.72} fontSize={0.027} value={String(current ?? "")} placeholder={field.label ?? field.name} onChange={updateValue} />;
+          }
+          return null;
+        })}
       </group>
     );
   }
