@@ -714,17 +714,6 @@ export default function EditorUI({
       {/* XR uses CyEngine's native Tool/HUD/Button/Interactable stack.
           Desktop and mobile retain the existing HTML panels until their
           controls are migrated to engine primitives. */}
-      {device.xr && activePanel && (
-        <NativeEditorContextPanel
-          panel={activePanel}
-          selectedObject={selectedObject}
-          transformMode={transformMode}
-          setTransformMode={setTransformMode}
-          updateTransform={updateTransform}
-          addIdea={addIdea}
-          onClose={() => setActivePanel(null)}
-        />
-      )}
       {device.xr && (
         <NativeEditorToolbar
           activePanel={activePanel}
@@ -746,6 +735,17 @@ export default function EditorUI({
           onLoad={handleLoadProject}
           onDeploy={handleOpenDeployPanel}
           onPublish={handlePublishProject}
+          contextPanel={activePanel ? (
+            <NativeEditorContextPanel
+              panel={activePanel}
+              selectedObject={selectedObject}
+              transformMode={transformMode}
+              setTransformMode={setTransformMode}
+              updateTransform={updateTransform}
+              addIdea={addIdea}
+              onClose={() => setActivePanel(null)}
+            />
+          ) : null}
         />
       )}
       {/* The contextual/deployment panels are still DOM-backed. Keep them
