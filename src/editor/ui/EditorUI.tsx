@@ -38,6 +38,8 @@ type ActivePanel =
   | "move"
   | "rotate"
   | "scale"
+  | "properties"
+  | "hierarchy"
   | "help"
   | null;
 
@@ -729,6 +731,8 @@ export default function EditorUI({
           onMove={() => activateTransform("translate")}
           onRotate={() => activateTransform("rotate")}
           onScale={() => activateTransform("scale")}
+          onProperties={() => togglePanel("properties")}
+          onHierarchy={() => togglePanel("hierarchy")}
           onHelp={() => togglePanel("help")}
           onSave={handleSaveProject}
           onExport={saveScene}
@@ -743,6 +747,12 @@ export default function EditorUI({
               setTransformMode={setTransformMode}
               updateTransform={updateTransform}
               addIdea={addIdea}
+              sceneObjects={scene.objects}
+              selectedId={selectedId}
+              select={select}
+              updateObject={updateObject}
+              duplicateObject={duplicateObject}
+              removeObject={removeObject}
               onClose={() => setActivePanel(null)}
             />
           ) : null}
