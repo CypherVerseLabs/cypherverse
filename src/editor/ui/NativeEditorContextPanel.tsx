@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, TextInput } from "cyengine";
-import { getSceneObjectIdeas } from "../ideas";
+import { getIdeaDefinitions } from "../ideas";
 import type { SceneObject } from "../scene/objectTypes";
 import type { AnyIdeaDefinition } from "../ideas";
 import type { TransformMode } from "../context/transformMode";
@@ -62,7 +62,7 @@ export default function NativeEditorContextPanel({
   const [page, setPage] = useState(0);
   const [confirmParcelId, setConfirmParcelId] = useState<string | null>(null);
   const ideas = useMemo(
-    () => getSceneObjectIdeas(),
+    () => getIdeaDefinitions().map((definition) => ({ id: definition.type, name: definition.name })),
     []
   );
   const pageSize = 8;
