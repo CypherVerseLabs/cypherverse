@@ -67,7 +67,7 @@ export default function NativeEditorToolbar(props: NativeEditorToolbarProps) {
         {items.map((item, index) => (
           <Button
             key={item.label}
-            position={[(index % 6 - 2.5) * 0.155, index < 6 ? 0.055 : -0.055, 0]}
+            position={[(index % 6 - 2.5) * 0.155, 0.11 - Math.floor(index / 6) * 0.11, 0]}
             width={0.135}
             fontSize={0.022}
             color={item.active ? "#4778d8" : item.disabled ? "#343943" : "#d8e0eb"}
