@@ -40,6 +40,7 @@ type ActivePanel =
   | "scale"
   | "properties"
   | "hierarchy"
+  | "deploy"
   | "help"
   | null;
 
@@ -511,12 +512,19 @@ export default function EditorUI({
       return;
     }
 
-    if (deployPanelOpen) {
+    if (device.xr) {
+      if (activePanel === "deploy") {
+        setActivePanel(null);
+        return;
+      }
+      setActivePanel("deploy");
+    } else if (deployPanelOpen) {
       setDeployPanelOpen(false);
       return;
+    } else {
+      setDeployPanelOpen(true);
     }
 
-    setDeployPanelOpen(true);
     setDeploymentError(null);
     setDeploymentSuccess(null);
     setOwnedParcelsLoading(true);
@@ -545,7 +553,7 @@ export default function EditorUI({
     }
   };
 
-  const handleDeployProject = async (parcel: Parcel) => {
+  const handleDeployProject = async (parcel: Parcel, confirmBeforeDeploy = true) => {
     if (!projectId || deployingParcelId) {
       return;
     }
@@ -560,7 +568,7 @@ export default function EditorUI({
     }
 
     const parcelLabel = parcel.name || parcel.estateId || `Parcel ${parcel.x}, ${parcel.y}`;
-    if (!window.confirm(`Deploy this Project to ${parcelLabel}? A Parcel can have only one active Project.`)) {
+    if (confirmBeforeDeploy && !window.confirm(`Deploy this Project to ${parcelLabel}? A Parcel can have only one active Project.`)) {
       return;
     }
 
@@ -753,6 +761,12 @@ export default function EditorUI({
               updateObject={updateObject}
               duplicateObject={duplicateObject}
               removeObject={removeObject}
+              parcels={ownedParcels}
+              parcelsLoading={ownedParcelsLoading}
+              deployingParcelId={deployingParcelId}
+              deploymentError={deploymentError}
+              deploymentSuccess={deploymentSuccess}
+              onDeployParcel={(parcel) => handleDeployProject(parcel, false)}
               onClose={() => setActivePanel(null)}
             />
           ) : null}
