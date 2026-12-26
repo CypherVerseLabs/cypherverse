@@ -44,7 +44,7 @@
     "@react-three/cannon": "^6.6.0",
     "@react-three/drei": "9.96.3",
     "@react-three/flex": "^1.0.1",
-    "cyengine": "^2.1.0",
+    "cyengine": "2.1.1",
     "ethers": "6.17.0",
     "jszip": "^3.10.1",
     "next": "15.5.29",

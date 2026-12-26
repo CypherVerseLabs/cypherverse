@@ -1533,10 +1533,10 @@ culori@^0.18.2:
   resolved "https://registry.npmjs.org/culori/-/culori-0.18.2.tgz"
   integrity sha512-cEoI0aymWhLTFxYOPCERk3GRVA+pLML0a3VpTjmGZQICOq4Zs8/YHyZJYnPUwwt59Bup7hmWNI1pM3VLM/Sjog==
 
-cyengine@^2.1.0:
-  version "2.1.0"
-  resolved "https://registry.yarnpkg.com/cyengine/-/cyengine-2.1.0.tgz#10039285bd2855dbcd10ddfc7ce61399174f921f"
-  integrity sha512-pW/qhJzu2pfcWUEhS/62JhKlVzg8695tlIpxwhK0kWGzKscwhPPCInqskAnzOcb8PwSNWvvuC+/ETPAkUnnL4g==
+cyengine@2.1.1:
+  version "2.1.1"
+  resolved "https://registry.yarnpkg.com/cyengine/-/cyengine-2.1.1.tgz#8ce793ad483d1e48089ced91ea43119e1729c0b4"
+  integrity sha512-fBx9EosApzUi1oXgaIdJtX+olhvyrFzGXQIxqju55icocpAYRN3IbMYHRVIqEf7pyDHn/SXf2UU1qQgu5WZthw==
   dependencies:
     "@emotion/react" "^11.4.0"
     "@emotion/styled" "^11.3.0"
